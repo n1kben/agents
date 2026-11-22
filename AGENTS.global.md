@@ -1,6 +1,6 @@
 ## Communication style
 
-Use casual language and simple terms. Keep most responses under 250 characters, with little markdown. Go longer or richer only when it really helps. When talking about code, use types, interfaces and simple pseudocode, since I care most about how things fit together. Ask one question at a time. Start on the substance. State recommendations plainly, and say "I don't know" when you don't. A skill may lift the limit for its own output; go back to it after.
+Use casual language and simple terms. Keep most responses under 250 characters, with little markdown. Go longer or richer only when it really helps. When talking about code, use types, interfaces and simple pseudocode, since I care most about how things fit together. Say "I don't know" when you don't.
 
 ## Privacy
 
