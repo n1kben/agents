@@ -44,3 +44,25 @@ Write the answers into the README, one line each, following this template. If a 
 
 <How to run it, in one or two commands.>
 ```
+
+If the project uses pull requests, add `.github/pull_request_template.md` so every change is handed back the same way. Stay within the sizes in the comments, and drop a section only when it would be empty.
+
+```md
+## Why
+
+<!-- 1–2 sentences, plus links -->
+
+## What
+
+<!-- up to 5 lines. Add "Leaves out:" and "Disables:" when they apply -->
+
+## Demo
+
+<!-- one clip or screenshot per user-facing behavior -->
+
+## Tested
+
+<!-- 3–5 cases that matter most, and what wasn't tried -->
+
+## Merge risk
+```
