@@ -1,0 +1,8 @@
+interface:
+  display_name: Emil Kowalski · Learn Taste
+  short_description: Turn design corrections into rules
+
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: false

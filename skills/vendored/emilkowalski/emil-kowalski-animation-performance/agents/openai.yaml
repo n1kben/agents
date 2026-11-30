@@ -1,0 +1,8 @@
+interface:
+  display_name: Emil Kowalski · Animation Performance
+  short_description: Keep web animations inside the frame budget
+
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: false

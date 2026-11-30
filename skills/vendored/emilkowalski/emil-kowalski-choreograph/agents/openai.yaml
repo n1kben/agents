@@ -1,0 +1,8 @@
+interface:
+  display_name: Emil Kowalski · Choreograph
+  short_description: Coordinate several elements that animate together
+
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: false

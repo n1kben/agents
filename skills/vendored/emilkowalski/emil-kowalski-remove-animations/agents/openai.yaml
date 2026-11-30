@@ -1,0 +1,8 @@
+interface:
+  display_name: Emil Kowalski · Remove Animations
+  short_description: Remove animations an interface doesn't need
+
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: false

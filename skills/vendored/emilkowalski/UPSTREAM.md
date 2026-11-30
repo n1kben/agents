@@ -1,8 +1,8 @@
 # Upstream
 
 - Source: <https://github.com/emilkowalski/skills>
-- Revision: `e8a175de22ae1e49370fc144c1f3bb9aeedf988d`
-- Downloaded: 2026-10-08
+- Revision: `cdc447ac47ade70daa931b5134a56f9ba0b26e95`
+- Downloaded: 2026-11-30
 
 ## Local adaptation
 

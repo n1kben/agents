@@ -1,0 +1,8 @@
+interface:
+  display_name: Emil Kowalski · Ask Emil
+  short_description: Find the right Emil Kowalski skill for the situation
+
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: false
