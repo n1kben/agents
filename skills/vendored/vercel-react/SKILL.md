@@ -1,6 +1,6 @@
 ---
-name: vercel-react-best-practices
-description: React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.
+name: vercel-react
+description: Vercel's React and Next.js guidance, covering performance and component composition. Apply when explicitly invoked to write, review, or refactor React code.
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -8,20 +8,20 @@ metadata:
   version: "1.0.0"
 ---
 
-# Vercel React Best Practices
+# Vercel React
 
-Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains 70 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Vercel's React guidance in two parts: performance (70 rules across 8 categories) and composition (8 rules across 4 categories). Each part is prioritized by impact.
 
 ## When to Apply
 
-Reference these guidelines when:
+Apply the performance rules when:
 - Writing new React components or Next.js pages
 - Implementing data fetching (client or server-side)
 - Reviewing code for performance issues
 - Refactoring existing React/Next.js code
 - Optimizing bundle size or load times
 
-## Rule Categories by Priority
+## Performance
 
 | Priority | Category | Impact | Prefix |
 |----------|----------|--------|--------|
@@ -33,8 +33,6 @@ Reference these guidelines when:
 | 6 | Rendering Performance | MEDIUM | `rendering-` |
 | 7 | JavaScript Performance | LOW-MEDIUM | `js-` |
 | 8 | Advanced Patterns | LOW | `advanced-` |
-
-## Quick Reference
 
 ### 1. Eliminating Waterfalls (CRITICAL)
 
@@ -130,6 +128,39 @@ Reference these guidelines when:
 - `advanced-init-once` - Initialize app once per app load
 - `advanced-use-latest` - useLatest for stable callback refs
 
+## Composition
+
+Apply when components grow boolean props, when building reusable component libraries, or when designing component APIs.
+
+| Priority | Category | Impact | Prefix |
+|----------|----------|--------|--------|
+| 1 | Component Architecture | HIGH | `architecture-` |
+| 2 | State Management | MEDIUM | `state-` |
+| 3 | Implementation Patterns | MEDIUM | `patterns-` |
+| 4 | React 19 APIs | MEDIUM | `react19-` |
+
+### 1. Component Architecture (HIGH)
+
+- `architecture-avoid-boolean-props` - Don't add boolean props to customize behavior; use composition
+- `architecture-compound-components` - Structure complex components with shared context
+
+### 2. State Management (MEDIUM)
+
+- `state-decouple-implementation` - Provider is the only place that knows how state is managed
+- `state-context-interface` - Define generic interface with state, actions, meta for dependency injection
+- `state-lift-state` - Move state into provider components for sibling access
+
+### 3. Implementation Patterns (MEDIUM)
+
+- `patterns-explicit-variants` - Create explicit variant components instead of boolean modes
+- `patterns-children-over-render-props` - Use children for composition instead of renderX props
+
+### 4. React 19 APIs (MEDIUM)
+
+> **React 19+ only.** Skip this section if using React 18 or earlier.
+
+- `react19-no-forwardref` - Don't use `forwardRef`; use `use()` instead of `useContext()`
+
 ## How to Use
 
 Read individual rule files for detailed explanations and code examples:
@@ -147,4 +178,4 @@ Each rule file contains:
 
 ## Full Compiled Document
 
-For the complete guide with all rules expanded: `AGENTS.md`
+For every rule expanded in one file: `performance.md` and `composition.md`.

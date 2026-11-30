@@ -1,0 +1,8 @@
+interface:
+  display_name: Vercel React
+  short_description: Apply Vercel React performance and composition guidance
+
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: false
