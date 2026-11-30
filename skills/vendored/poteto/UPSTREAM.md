@@ -7,4 +7,4 @@
 
 ## Local adaptation
 
-The upstream `principle-*` skills are plain Markdown files in `principles/` here. Required Pstack and Cursor Team Kit skills are inert documents under `references/skills/`. Agent definitions are under `references/agents/`. Poteto and its playbooks use relative file paths, leaving `poteto/SKILL.md` as the only discoverable skill.
+Only poteto's code review parts are kept: `deslop`, the `comment-sicko` agent, and the architect skill's `design-red-flags`. `SKILL.md` is written locally to run them as review lenses. In `comment-sicko.md`, the link to the `/why` skill is replaced with "read its git history", since `/why` is not vendored. The TypeScript skill lives separately as `poteto-ts`.
