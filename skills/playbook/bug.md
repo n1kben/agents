@@ -16,7 +16,7 @@ Show the same reproduction failing before and passing after, for the same reason
 
 ## Verify
 
-Run the verify skill. Fix what's broken and verify again until it works.
+Verify it. Fix what's broken and verify again until it works.
 
 ## Handback
 

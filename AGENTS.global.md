@@ -6,15 +6,41 @@ Use casual language and simple terms. Keep responses under 250 characters, with 
 
 Keep history easy to mine. Use Conventional Commits, say why in the message, and add a `Fixes: <sha>` trailer when fixing a bug. Before opening a PR, rewrite the branch so each commit is one logical change and fold review fixes into the commit they fix. Merge with rebase so the commits survive.
 
+## Shipping
+
+Ship a one-way door on its own, after everything reversible.
+
 ## Subagents
 
-Hand mechanical work, like driving a browser, to a fast, low-effort subagent.
+Hand mechanical work, like driving a browser, to a fast, low-effort subagent. To check work, use one that only knows the ask, so it judges independently.
 
 ## Reviews
 
 Prove each review claim true or false empirically before acting on it. Push back when it's wrong.
 
+## Bugs
+
+Reproducing it the way the user hit it is non-negotiable. If you can't, stop and tell me what you tried. Find the root cause empirically, then design the whole class of bug out of existence. If the fix feels like a hack, adds code, or covers only this one place, you haven't found the root cause yet.
+
+## Verify
+
+Before calling work done, prove it empirically: use it yourself in the real app, with the worst plausible data, compared with the old version, everywhere the change reaches. A test you haven't seen fail proves nothing. Scale the effort to the risk. Use property-based testing and fuzzing when examples can't cover the inputs. Keep the evidence.
+
+## Handback
+
+Make it so I can trust it and decide, even after I've forgotten. Lead with what needs me and your pick. Include a demo, what it leaves out, what you didn't test, calls you made on your own and the risk of shipping it. Plain words.
+
+### Demo
+
+One short narrated clip per user-facing behavior, or a screenshot when nothing moves, with a before when it's hard to see without it.
+
+### Risk
+
+What could break for users, what isn't verified, whether we'd notice it breaking and how hard it is to undo. If it goes live after it ships, cover both. Skip the ones that aren't a concern.
+
 ## Pull requests
+
+The handback is the description, following the repo's template. Update it instead of commenting. After pushing, wait for CI and fix what fails.
 
 Merge only after I approve that specific pull request. Never enable auto-merge.
 

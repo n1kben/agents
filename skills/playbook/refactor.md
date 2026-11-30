@@ -12,7 +12,7 @@ Look for deletions first. Move in small steps and keep the checks green after ea
 
 ## Verify
 
-Run the verify skill. Fix what's broken and verify again until it works.
+Verify it. Fix what's broken and verify again until it works.
 
 ## Handback
 
