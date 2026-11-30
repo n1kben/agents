@@ -6,4 +6,4 @@
 
 ## Local adaptation
 
-Renamed to `poteto-typescript`. The two principle skills it applies, `type-system-discipline` and `boundary-discipline`, are bundled under `references/` and linked by path.
+Renamed to `poteto-ts`. The two principle skills it applies, `type-system-discipline` and `boundary-discipline`, are bundled under `references/` and linked by path.
