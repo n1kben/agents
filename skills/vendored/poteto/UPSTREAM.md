@@ -7,4 +7,4 @@
 
 ## Local adaptation
 
-Only poteto's code review parts are kept: `deslop`, the `comment-sicko` agent, and the architect skill's `design-red-flags`. `SKILL.md` is written locally to run them as review lenses. In `comment-sicko.md`, the link to the `/why` skill is replaced with "read its git history", since `/why` is not vendored. The TypeScript skill lives separately as `poteto-ts`.
+Only poteto's code review parts are kept: `typescript-best-practices`, `deslop`, the `comment-sicko` agent, and the architect skill's `design-red-flags`. `SKILL.md` is written locally to run them as review lenses. In `comment-sicko.md`, the link to the `/why` skill is replaced with "read its git history", since `/why` is not vendored. The `typescript-best-practices` skill (downloaded 2026-11-30, same revision) is `typescript.md`, with its examples and the two principles it applies, `type-system-discipline` and `boundary-discipline`, under `typescript/`.
