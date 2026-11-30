@@ -1,6 +1,6 @@
 ---
 name: write-like-me
-description: Write text in the user's voice, sized for where it gets posted. Use whenever the user asks to draft, write, or reply to something that will go out as them, such as a Slack message or reply, PR description, review comment, GitHub issue, commit message, Linear ticket or comment.
+description: Write text in the user's voice, sized for where it gets posted. Use whenever the user asks to draft, write, or reply to something that will go out as them, such as a Slack message or reply, PR description, review comment, GitHub issue, Linear ticket or comment.
 ---
 
 # Write like me
@@ -48,8 +48,6 @@ My Swedish is spoken Swedish, "tänker", "typ", "ju", "kika", "najs", "gött", "
 **Review summary.** One line or nothing. "Looks good, but added some comments.", "LGTM as long as it works, please do try it, I did not 😊".
 
 **PR description.** Repo's title convention. Body is one to three sentences on why, plus anything the reviewer must know. No "## Summary" or "## Test plan" unless the template wants it.
-
-**Commit.** Imperative, sentence case, no period: "Stop stale text echoes from moving the cursor". Body only if the why isn't obvious.
 
 **Issue.** Title is the problem or the change. Often that's enough.
 
