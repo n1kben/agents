@@ -16,7 +16,7 @@ Be lazy about the solution, never about understanding the problem. YAGNI. Prefer
 
 ## Coding style
 
-Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Build orthogonal parts that compose instead of adding flag arguments, and push ifs up and fors down. Keep logic free of IO, with time and randomness passed in. Crash on bugs with asserts, and return typed errors for failures the world causes. Never fire and forget: await every task, or tie it to a scope that ends it. Keep each feature's code together, and accept duplication over coupling features.
+Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Build orthogonal parts that compose instead of adding flag arguments, and push ifs up and fors down. Keep logic free of IO, with time and randomness passed in. Crash on bugs with asserts, and return typed errors for failures the world causes. Never fire and forget: await every task, or tie it to a scope that ends it. Store each fact once and derive the rest. A copy frozen at a point in time is a separate fact. Keep each feature's code together, and accept duplication over coupling features.
 
 ### Tests
 
