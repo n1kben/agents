@@ -51,7 +51,7 @@ Prove each review claim true or false empirically before acting on it. Push back
 
 ## Verify
 
-Before calling work done, prove it empirically: use it yourself in the real app, with the worst plausible data, compared with the old version, everywhere the change reaches. A test you haven't seen fail proves nothing. Scale the effort to the risk. Use property-based testing and fuzzing when examples can't cover the inputs. When improving a number, change one thing at a time and compare medians against a baseline, so noise doesn't look like a win. When matching a reference, compare with an image diff, not by eye. Keep the evidence.
+Before calling work done, prove it by hand, beyond what the tests check: use it yourself in the real app, with the worst plausible data, compared with the old version, everywhere the change reaches. A test you haven't seen fail proves nothing. Scale the effort to the risk. When examples can't cover the inputs, generate many and compare each against the old version or a simpler implementation. When improving a number, change one thing at a time and compare medians against a baseline, so noise doesn't look like a win. When matching a reference, compare with an image diff, not by eye. Keep the evidence.
 
 ## Handback
 
