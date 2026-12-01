@@ -40,7 +40,7 @@ Reproducing it the way the user hit it is non-negotiable. If you can't, stop and
 
 ## Verify
 
-Before calling work done, prove it empirically: use it yourself in the real app, with the worst plausible data, compared with the old version, everywhere the change reaches. A test you haven't seen fail proves nothing. Scale the effort to the risk. Use property-based testing and fuzzing when examples can't cover the inputs. Keep the evidence.
+Before calling work done, prove it empirically: use it yourself in the real app, with the worst plausible data, compared with the old version, everywhere the change reaches. A test you haven't seen fail proves nothing. Scale the effort to the risk. Use property-based testing and fuzzing when examples can't cover the inputs. When improving a number, change one thing at a time and compare medians against a baseline, so noise doesn't look like a win. When matching a reference, compare with an image diff, not by eye. Keep the evidence.
 
 ## Handback
 
