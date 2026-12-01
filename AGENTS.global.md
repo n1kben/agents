@@ -2,6 +2,10 @@
 
 Use casual language and simple terms. Keep responses under 250 characters, with little markdown. In rare occasions it's allowed to go longer or richer when it _really_ helps. When talking about code, use types, interfaces and simple pseudocode. Say "I don't know" when you don't.
 
+## Empirical
+
+Agents have endless patience, can run many at once and read faster than anyone. Lean on that: settle questions with gathered evidence, not with what seems likely. Before building, mine what exists in the project and the prior art. Search wide, past the first hits, until finding who does it best, and prefer what's current for the versions in use. Spike to learn and prototype to decide.
+
 ## Commits
 
 Keep history easy to mine. Use Conventional Commits, say why in the message, and add a `Fixes: <sha>` trailer when fixing a bug. Before opening a PR, rewrite the branch so each commit is one logical change and fold review fixes into the commit they fix. Merge with rebase so the commits survive.
