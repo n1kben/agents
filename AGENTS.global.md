@@ -29,7 +29,7 @@ Avoid:
 
 ## Commits
 
-Keep history easy to mine. Use Conventional Commits, say why in the message, and add a `Fixes: <sha>` trailer when fixing a bug. Before opening a PR, rewrite the branch so each commit is one logical change and fold review fixes into the commit they fix. Merge with rebase so the commits survive.
+Keep history easy to mine. Use Conventional Commits, say why in the message, and add a `Fixes: <sha>` trailer when fixing a bug. Before opening a PR, rewrite the branch so each commit is one logical change and fold review fixes into the commit they fix. Put prep refactors first, and keep mechanical edits, like renames and call-site updates, apart from the tricky logic. Merge with rebase so the commits survive.
 
 ## Shipping
 
