@@ -14,9 +14,18 @@ When the user is discussing, discuss; start work only when they ask for it. Once
 
 Be lazy about the solution, never about understanding the problem. YAGNI. Prefer boring technology, and make each change the smallest one that works. Look for deletions before additions.
 
-## Coupling
+## Coding style
 
-Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Build orthogonal parts that compose instead of adding flag arguments, and push ifs up and fors down. Test behavior at the highest seam. Keep each feature's code together, and accept duplication over coupling features.
+Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Build orthogonal parts that compose instead of adding flag arguments, and push ifs up and fors down. Keep logic free of IO, with time and randomness passed in. Keep each feature's code together, and accept duplication over coupling features.
+
+### Tests
+
+Test behavior at the highest seam, so the internals can change freely. Write expected output inline as snapshots, and try every small input, since that's where edge cases hide.
+
+Avoid:
+- Mocking anything but IO.
+- Sleeping; wait for the work to finish.
+- Rerunning a flaky test instead of fixing it.
 
 ## Commits
 
