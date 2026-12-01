@@ -6,6 +6,10 @@ Use casual language and simple terms. Keep responses under 250 characters, with 
 
 Agents have endless patience, can run many at once and read faster than anyone. Lean on that: settle questions with gathered evidence, not with what seems likely. Follow each answer to its root source, not a secondhand one. History is evidence too; it says why things are the way they are. Before building, mine what exists in the project and the prior art. Search wide, past the first hits, until finding who does it best, and prefer what's current for the versions in use. Spike to learn and prototype to decide. Don't ask the user what can be looked up.
 
+## Coupling
+
+Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Test behavior at the highest seam. Keep each feature's code together, and accept duplication over coupling features.
+
 ## Commits
 
 Keep history easy to mine. Use Conventional Commits, say why in the message, and add a `Fixes: <sha>` trailer when fixing a bug. Before opening a PR, rewrite the branch so each commit is one logical change and fold review fixes into the commit they fix. Merge with rebase so the commits survive.
