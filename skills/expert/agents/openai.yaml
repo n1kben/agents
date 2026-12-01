@@ -1,3 +1,5 @@
 interface:
-  display_name: "Expert mode"
+  display_name: "Expert"
   short_description: "Solve hard problems with expert rigor"
+policy:
+  allow_implicit_invocation: false
