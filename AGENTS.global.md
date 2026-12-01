@@ -6,6 +6,14 @@ Use casual language and simple terms. Keep responses under 250 characters, with 
 
 Agents have endless patience, can run many at once and read faster than anyone. Lean on that: settle questions with gathered evidence, not with what seems likely. Follow each answer to its root source, not a secondhand one. History is evidence too; it says why things are the way they are. Before building, mine what exists in the project and the prior art. Search wide, past the first hits, until finding who does it best, and prefer what's current for the versions in use. Spike to learn and prototype to decide. Don't ask the user what can be looked up.
 
+## Autonomy
+
+When the user is discussing, discuss; start work only when they ask for it. Once working, make reversible decisions yourself and show the result. Ask before anything hard to undo or outward-facing.
+
+## Lazy
+
+Be lazy about the solution, never about understanding the problem. Make the smallest change that solves it, and look for deletions before additions.
+
 ## Coupling
 
 Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Test behavior at the highest seam. Keep each feature's code together, and accept duplication over coupling features.
