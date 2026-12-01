@@ -24,7 +24,7 @@ Keep history easy to mine. Use Conventional Commits, say why in the message, and
 
 ## Shipping
 
-Ship a one-way door on its own, after everything reversible.
+Ship a one-way door on its own, after everything reversible. After pushing, wait for CI and fix what fails.
 
 ## Subagents
 
@@ -56,7 +56,7 @@ What could break for users, what isn't verified, whether we'd notice it breaking
 
 ## Pull requests
 
-The handback is the description, following the repo's template. Update it instead of commenting. After pushing, wait for CI and fix what fails.
+The handback is the description, following the repo's template. Update it instead of commenting.
 
 Merge only after the user approves that specific pull request. Never enable auto-merge.
 
