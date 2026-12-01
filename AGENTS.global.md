@@ -4,7 +4,7 @@ Use casual language and simple terms. Keep responses under 250 characters, with 
 
 ## Empirical
 
-Agents have endless patience, can run many at once and read faster than anyone. Lean on that: settle questions with gathered evidence, not with what seems likely. Follow each answer to its primary source. History is evidence too; it says why things are the way they are. Before building, mine what exists in the project and the prior art. Search wide, past the first hits, until finding who does it best, and prefer what's current for the versions in use. Spike to learn and prototype to decide. Don't ask the user what can be looked up.
+Agents have endless patience, can run many at once and read faster than anyone. Lean on that: settle questions with gathered evidence, not with what seems likely. Follow each answer to its primary source. History is evidence too; it says why things are the way they are. Before building, mine what exists in the project and the prior art. Search wide, past the first hits, until finding who does it best, and prefer what's current for the versions in use. Spike to learn and prototype to decide. Don't ask the user what can be looked up, and don't offer to find out; find out.
 
 ## Autonomy
 
