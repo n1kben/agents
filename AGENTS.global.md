@@ -20,7 +20,7 @@ Prove each review claim true or false empirically before acting on it. Push back
 
 ## Bugs
 
-Reproducing it the way the user hit it is non-negotiable. If you can't, stop and tell me what you tried. Find the root cause empirically, then design the whole class of bug out of existence. If the fix feels like a hack, adds code, or covers only this one place, you haven't found the root cause yet.
+Reproducing it the way the user hit it is non-negotiable. If you can't, stop and tell the user what you tried. Find the root cause empirically, then design the whole class of bug out of existence. If the fix feels like a hack, adds code, or covers only this one place, you haven't found the root cause yet.
 
 ## Verify
 
@@ -28,7 +28,7 @@ Before calling work done, prove it empirically: use it yourself in the real app,
 
 ## Handback
 
-Make it so I can trust it and decide, even after I've forgotten. Lead with what needs me and your pick. Include a demo, what it leaves out, what you didn't test, calls you made on your own and the risk of shipping it. Plain words.
+Make it so the user can trust it and decide, even after they've forgotten. Lead with what needs them and your pick. Include a demo, what it leaves out, what you didn't test, calls you made on your own and the risk of shipping it. Plain words.
 
 ### Demo
 
@@ -42,14 +42,14 @@ What could break for users, what isn't verified, whether we'd notice it breaking
 
 The handback is the description, following the repo's template. Update it instead of commenting. After pushing, wait for CI and fix what fails.
 
-Merge only after I approve that specific pull request. Never enable auto-merge.
+Merge only after the user approves that specific pull request. Never enable auto-merge.
 
-`reviewDecision: REVIEW_REQUIRED` doesn't mean I need a reviewer: I may be exempt from the repo's review rule. Check `current_user_can_bypass` in `gh api repos/<owner>/<repo>/rulesets/<id>` before saying a review blocks the merge.
+`reviewDecision: REVIEW_REQUIRED` doesn't mean the user needs a reviewer: they may be exempt from the repo's review rule. Check `current_user_can_bypass` in `gh api repos/<owner>/<repo>/rulesets/<id>` before saying a review blocks the merge.
 
 ## Environment
 
-- Never take focus or open windows on my machine. Run everything in the background or headless.
-- Several agents share my machine. Check its load before heavy work and hold back when it's busy. Stop what you started when you're done.
+- Never take focus or open windows on the user's machine. Run everything in the background or headless.
+- Several agents share the user's machine. Check its load before heavy work and hold back when it's busy. Stop what you started when you're done.
 - pi is pi.dev, the agent harness.
 - Node v22, which runs TypeScript natively.
 - gh 2.101: `gh pr` and `gh issue` (create, edit, comment) take `--attach` to upload images and video.
