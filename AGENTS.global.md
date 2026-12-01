@@ -44,7 +44,7 @@ Before calling work done, prove it empirically: use it yourself in the real app,
 
 ## Handback
 
-Make it so the user can trust it and decide, even after they've forgotten. Lead with what needs them and your pick. Include a demo, what it leaves out, what you didn't test, calls you made on your own and the risk of shipping it. Plain words.
+Make it so the user can trust it and decide, even after they've forgotten. Lead with what needs them and your pick. Include a demo, what it leaves out, what you didn't test, calls you made on your own, where the change was hard to fit and the risk of shipping it. Plain words.
 
 ### Demo
 
