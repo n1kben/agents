@@ -45,7 +45,9 @@ Prove each review claim true or false empirically before acting on it. Push back
 
 ## Bugs
 
-Reproducing it the way the user hit it is non-negotiable. If you can't, stop and tell the user what you tried. Find the root cause empirically, then design the whole class of bug out of existence. If the fix feels like a hack, adds code, or covers only this one place, you haven't found the root cause yet.
+1. Reproduce it the way the user hit it. This is non-negotiable. If you can't, stop and tell the user what you tried.
+2. Find the root cause empirically. If it's hard to find, shrink the real repro step by step, checking each time that it still fails the same way.
+3. Design the whole class of bug out of existence. If the fix feels like a hack, adds code, or covers only this one place, you haven't found the root cause yet.
 
 ## Verify
 
