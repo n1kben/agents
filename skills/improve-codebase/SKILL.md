@@ -16,9 +16,10 @@ A hotspot:
 - Churns while complex: tangled code that keeps getting edited.
 - Has a wide blast radius: changing it means changing files elsewhere, especially across module boundaries. Weigh this highest.
 - Keeps breaking: fix commits keep landing in the same place.
+- Fights agents: past sessions where agents struggled to fit a change there, or the user corrected them.
 - Buries decisions: the same condition is checked deep and often, through flag arguments, repeated checks or type switches, instead of once near the top.
 
-Read the history before the code. Skip generated, vendored and lock files. Rank the candidates, each with its evidence, and read the top ones to confirm each is real pain, not just busy.
+Read the history before the code: the git history and the agent session history for this project. Skip generated, vendored and lock files. Rank the candidates, each with its evidence, and read the top ones to confirm each is real pain, not just busy.
 
 A design cause, found in the commits and fixes that touched it:
 
@@ -36,4 +37,4 @@ A fix, strongest first:
 5. Checked: a runtime assertion fails fast.
 6. Tested: a test catches it.
 
-When the cause is scattered or tangled, the seams are wrong: break the hotspot down to primitives and build them back up into deep modules, using the definitions in `../find-primitives/SKILL.md` and `../design-modules/SKILL.md`.
+When the cause is scattered or tangled, the seams are wrong: break the hotspot down into its smallest parts and rebuild it along the lines where it actually changes.
