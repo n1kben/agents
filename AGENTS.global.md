@@ -16,7 +16,7 @@ Be lazy about the solution, never about understanding the problem. YAGNI. Prefer
 
 ## Coupling
 
-Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Test behavior at the highest seam. Keep each feature's code together, and accept duplication over coupling features.
+Keep coupling low, so each change has a small blast radius. Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing. Build orthogonal parts that compose instead of adding flag arguments, and push ifs up and fors down. Test behavior at the highest seam. Keep each feature's code together, and accept duplication over coupling features.
 
 ## Commits
 
