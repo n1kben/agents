@@ -5,7 +5,11 @@
 - A public function shouldn't call another public function. Share a private helper instead, or the public one grows options only the internal caller wants. The exception is a shortcut that just chains public calls; it should call only public ones.
 - When a function collects optional parameters, replace them with one named options object, and add a shortcut for the common case.
 - An interface has two sides, its users and its implementors, and they want different shapes. Don't force both through the same construct.
-- Pass a dependency or setting to the call that needs it, not into the object. Give each function only the settings it uses, not one global config.
+- Pass a dependency or setting to the call that needs it, not into the object. Give each function only what it uses, not one global config or context. Then its dependencies are visible, tests need no fake app, and an unrelated config change can't break it.
+  ```ts
+  function sendInvoice(ctx: AppContext, order: Order)                    // reads ctx.mailer, ctx.config.currency
+  function sendInvoice(mailer: Mailer, currency: Currency, order: Order) // says what it needs
+  ```
 - Resolve inputs once at the top (turn names into objects in `main`) and pass the resolved values down.
 - Add an interface only when some code is generic over it. Keep specific names (`popMax`, `flatMap`) over one vague name a shared interface forces.
 - Name construction by purpose (`fromKelvin`), not by argument shape.
