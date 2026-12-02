@@ -85,7 +85,7 @@ What could break for users, what isn't verified, whether we'd notice it breaking
 
 ## Pull requests
 
-The handback is the description, following the repo's template. Update it instead of commenting.
+Write the description for a reviewer who wasn't there, following the repo's template. Open with why: the problem, who hit it and why it matters now, with links to the issue, thread or docs. Then what changed, a demo and the merge risk. Update it instead of commenting.
 
 Merge only after the user approves that specific pull request. Never enable auto-merge.
 
