@@ -21,7 +21,7 @@ Keep coupling low, so each change has a small blast radius.
 - Keep the implementation out of the interface, so what's behind it can be swapped without callers noticing.
 - Build orthogonal parts that compose, and push ifs up and fors down. When reusing code would need a new parameter and an `if` for your case, move the choice to the caller or copy the code.
 - Keep logic free of IO, with time and randomness passed in.
-- Crash on bugs with asserts, and return typed errors for failures the world causes.
+- Crash on bugs with asserts, and return errors for failures the world causes.
 - Throw one plain error with a message by default. Add an error kind only when a caller branches on it, and never make callers parse messages.
 - Never fire and forget: await every task, or tie it to a scope that ends it.
 - Put a limit on everything that waits or grows: calls, retries, queues, caches. Make async work cancellable, so work nobody needs anymore can be stopped.
