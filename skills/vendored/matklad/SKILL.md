@@ -8,4 +8,4 @@ Aleksey Kladov's (matklad) engineering ideas, mined from his blog. Read only the
 
 - Writing, reviewing or fixing tests: [testing.md](references/testing.md)
 - Writing or reviewing code: [coding.md](references/coding.md)
-- Scripts and running commands: [scripting.md](references/scripting.md)
+- Scripts, running commands and CI: [scripting.md](references/scripting.md)
