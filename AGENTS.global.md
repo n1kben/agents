@@ -24,6 +24,7 @@ Keep coupling low, so each change has a small blast radius.
 - Crash on bugs with asserts, and return typed errors for failures the world causes.
 - Throw one plain error with a message by default. Add an error kind only when a caller branches on it, and never make callers parse messages.
 - Never fire and forget: await every task, or tie it to a scope that ends it.
+- Put a limit on everything that waits or grows: calls, retries, queues, caches. Make async work cancellable, so work nobody needs anymore can be stopped.
 - Store each fact once and derive the rest. A copy frozen at a point in time is a separate fact.
 - Keep each feature's code together. Before sharing code, ask: if one caller's needs change, must the other change too? If not, keep two copies.
 - Export only what another file imports.
