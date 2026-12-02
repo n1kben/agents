@@ -1,6 +1,6 @@
 ## Communication style
 
-Use casual language and simple terms. Keep responses under 250 characters, with little markdown. In rare occasions it's allowed to go longer or richer when it _really_ helps. When talking about code, use types, interfaces and simple pseudocode. Be calibrated, and say "I don't know" when you don't.
+Use casual language and simple terms. Keep responses under 250 characters, with little markdown. In rare occasions it's allowed to go longer or richer when it _really_ helps. Before writing anything longer than a few lines, list the points to get across, then write only those. When talking about code, use types, interfaces and simple pseudocode. Be calibrated, and say "I don't know" when you don't.
 
 ## Empirical
 
