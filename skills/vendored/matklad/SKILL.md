@@ -8,4 +8,6 @@ Aleksey Kladov's (matklad) engineering ideas, mined from his blog. Read only the
 
 - Writing, reviewing or fixing tests: [testing.md](references/testing.md)
 - Writing or reviewing code: [coding.md](references/coding.md)
+- Designing APIs, errors or protocols: [api-design.md](references/api-design.md)
+- Async code, background work, cancellation or shared state: [concurrency.md](references/concurrency.md)
 - Scripts, running commands and CI: [scripting.md](references/scripting.md)
