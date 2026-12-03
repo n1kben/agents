@@ -97,5 +97,6 @@ Merge only after the user approves that specific pull request. Never enable auto
 - Never take focus or open windows on the user's machine. Run everything in the background or headless.
 - Several agents share the user's machine. Check its load before heavy work and hold back when it's busy. Stop what you started when you're done.
 - pi is pi.dev, the agent harness.
+- Simulators: use only the iPhone 16e on the latest iOS runtime. If another agent is using it, clone it and delete the clone when done. Never install older runtimes or other device types.
 - Node v22, which runs TypeScript natively.
 - gh 2.101: `gh pr` and `gh issue` (create, edit, comment) take `--attach` to upload images and video.
