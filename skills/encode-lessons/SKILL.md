@@ -1,6 +1,7 @@
 ---
 name: encode-lessons
 description: Make sure a mistake can't happen twice, and install the bundled lint rules. Use when the user corrects you, a review comment lands, a check fails, you repeat a mistake, when handing off, when asked to sweep a project, or when a project lacks the bundled rules.
+disable-model-invocation: true
 ---
 
 Assume every contributor is an agent that copies the nearest example and takes the shortest path that compiles. A written rule doesn't stop it; structure does.

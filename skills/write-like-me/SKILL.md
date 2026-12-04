@@ -1,6 +1,7 @@
 ---
 name: write-like-me
 description: Write text in the user's voice, sized for where it gets posted. Use whenever the user asks to draft, write, or reply to something that will go out as them, such as a Slack message or reply, PR description, review comment, GitHub issue, Linear ticket or comment.
+disable-model-invocation: true
 ---
 
 # Write like me

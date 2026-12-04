@@ -1,6 +1,7 @@
 ---
 name: pitch
 description: Use only when "pitch" is specifically mentioned.
+disable-model-invocation: true
 ---
 
 Relentlessly pitch ideas or changes for me to evaluate until I stop you. Start with pitches that later proposals depend on. For each pitch, explain the option or change, what it would improve, and why you recommend it.

@@ -3,4 +3,4 @@ interface:
   short_description: "Shape work through one proposal at a time"
 
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

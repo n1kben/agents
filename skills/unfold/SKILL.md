@@ -1,6 +1,7 @@
 ---
 name: unfold
 description: Find the right shape for a hard part of a system from first principles: its meaning, concepts and laws, with everything else left plain. Use when "unfold" is mentioned, or when improve-codebase finds a hotspot that is scattered or tangled.
+disable-model-invocation: true
 ---
 
 Find the shape a hard part of a system wants, starting from what it means, not how it's built today. Unfold only what is hard to get right, scoped to what must stay consistent together. It earns its own abstraction even with one caller. Leave the rest plain, duplicated rather than bent to fit.
