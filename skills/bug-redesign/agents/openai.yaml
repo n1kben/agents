@@ -1,0 +1,5 @@
+interface:
+  display_name: "Bug redesign"
+  short_description: "Redesign the code so a bug can't happen"
+policy:
+  allow_implicit_invocation: false

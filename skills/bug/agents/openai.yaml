@@ -1,0 +1,5 @@
+interface:
+  display_name: "Bug"
+  short_description: "Fix a bug at its root cause, with proof"
+policy:
+  allow_implicit_invocation: false
