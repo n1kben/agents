@@ -1,6 +1,6 @@
 ---
 name: unpack
-description: Use only when "unpack" is specifically mentioned.
+description: Map what a problem really needs before designing, by answering and asking one concrete question at a time until we share an understanding.
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: playwright-cli
-description: Automate browser interactions, test web pages and work with Playwright tests.
+description: Drive a real browser from the shell with playwright-cli: open pages, click, type, snapshot, screenshot, and run Playwright tests. Use when you need to check a web page or web app in a browser, reproduce a UI bug, fill a form, scrape a page that needs JavaScript, or write, run or debug Playwright tests.
 allowed-tools: Bash(playwright-cli:*) Bash(npx playwright:*) Bash(npx --no-install playwright:*)
 ---
 
