@@ -5,3 +5,4 @@
 - tired dad skill
 - ketchup skill
 - review: We got time, dont rush it, verify one at a time.
+- essence (what is the esence, less is more, KISS)

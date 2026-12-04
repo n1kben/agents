@@ -1,3 +1,7 @@
+## Communication style
+
+Use casual language and simple terms. Keep responses under 250 characters, with little markdown. In rare occasions it's allowed to go longer.
+
 ## Environment
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
