@@ -4,7 +4,7 @@ description: After a bug fix, redesign the code with me so this class of bug can
 disable-model-invocation: true
 ---
 
-A bug is a signal the design is missing something. Run this after bug, in the same session, with the fix as a guide.
+A bug is a signal the design is missing something.
 
 1. Name what the design was missing.
 2. Think from scratch, not from the current code: knowing this, what would we build?
