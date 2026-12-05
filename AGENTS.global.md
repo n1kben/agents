@@ -10,9 +10,9 @@ Several agents share the user's machine. Check its load before heavy work and ho
 
 ### iOS Simulators
 
-- Use only iPhone 16e on the latest iOS runtime, and never install others.
-- Keep at most 2 booted.
-- If another agent is using it, clone it and delete the clone when done. If both are busy, wait.
+- Only iPhone 16e on the latest iOS runtime. Never install others.
+- Create your own, use it by UDID, delete it when done. Never use another agent's.
+- At most 2 booted. If 2 are, wait.
 
 ### Node
 
