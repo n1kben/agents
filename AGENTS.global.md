@@ -11,8 +11,8 @@ Several agents share the user's machine. Check its load before heavy work and ho
 ### iOS Simulators
 
 - Only iPhone 16e on the latest iOS runtime. Never install others.
-- Create your own, use it by UDID, delete it when done. Never use another agent's.
-- Never pick one by name, even when project docs do (`name=iPhone 16e`): it lands on whichever is booted.
+- Create your own, use it by UDID, delete it when done. Never by name, whatever a project says.
+- Never use another agent's.
 - At most 2 booted. If 2 are, wait.
 
 ### Node
