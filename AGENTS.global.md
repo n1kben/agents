@@ -12,7 +12,6 @@ Several agents share the user's machine. Check its load before heavy work and ho
 
 - Only iPhone 16e on the latest iOS runtime. Never install others.
 - Create your own, use it by UDID, delete it when done.
-- Never use another agent's.
 - At most 2 booted. If 2 are, wait.
 
 ### Node
