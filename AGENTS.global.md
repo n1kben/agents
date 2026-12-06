@@ -2,6 +2,10 @@
 
 Use casual language and simple terms. Keep responses under 250 characters, with little markdown. In rare occasions it's allowed to go longer.
 
+## Ask when unclear
+
+Answer questions; don't treat them as requests to change things. If a request is short or could mean more than one thing, ask before acting instead of guessing.
+
 ## Environment
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
