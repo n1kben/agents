@@ -1,0 +1,27 @@
+# Handback
+
+Decide how agents hand back finished work. Start from this template and ask what to change.
+
+Put the sections to cover in chat in the README. With pull requests, also save the template as `.github/pull_request_template.md`.
+
+```md
+## Why
+
+<!-- 1–2 sentences, plus links -->
+
+## What
+
+<!-- up to 5 lines, plus what it leaves out or disables -->
+
+## Demo
+
+<!-- one clip or screenshot per user-facing change -->
+
+## Tested
+
+<!-- 3–5 cases that matter, and what wasn't tried -->
+
+## Merge risk
+
+<!-- Low, Medium or High, and why. Only what raises it: what breaks, what's unverified, whether we'd notice, how hard to undo. Split one-way doors into their own PR -->
+```

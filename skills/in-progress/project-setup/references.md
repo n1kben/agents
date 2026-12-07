@@ -1,9 +1,12 @@
 # References
 
-Find the best prior art for what the project does, so later agents learn from the right sources.
+Find the best sources, in two groups:
 
-Start with the user's: which projects they admire, and which they deliberately differ from. Then search wide, past the first hits, in this stack and others: projects, papers, specs, talks, and upstream docs for the versions in use. Read the real thing, not a summary of it.
+- Prior art: projects that solve the same problems.
+- Trusted sources: upstream docs for the versions in use, specs, and the platform's own talks and forums.
 
-List each in the README with what to learn from it and when to look. No bare links.
+Ask the user first: what they admire, what they avoid, what they trust. Then search wide and read the real thing.
 
-On a rerun, check every link still works, drop what's been superseded, and look for better sources.
+List each in the README with what to learn and when to look. No bare links.
+
+On a rerun, check the links and look for better sources.
