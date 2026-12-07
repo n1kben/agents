@@ -1,0 +1,5 @@
+interface:
+  display_name: "Project setup"
+  short_description: "Set up or refresh a project's README context, references, checks and handback"
+policy:
+  allow_implicit_invocation: false
