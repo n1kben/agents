@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Clean up agent simulators. Only touches simulators named `agent:<path>`,
+# where <path> is the working directory of the agent that created it.
+#
+# - Booted and idle for IDLE_MINUTES: shut it down.
+# - Its working directory is gone: delete it.
+#
+# A simulator counts as busy while any host process mentions its UDID, except
+# the simulator's own processes and the long-lived agent-device runner.
+# Run it every minute; it keeps the last time each one was busy in STATE_DIR.
+set -eu
+
+IDLE_MINUTES=${IDLE_MINUTES:-10}
+STATE_DIR=${STATE_DIR:-$HOME/.local/state/sim-reaper}
+mkdir -p "$STATE_DIR"
+
+log() { echo "$(date '+%F %T') $*"; }
+now=$(date +%s)
+procs=$(ps -Ao args)
+
+xcrun simctl list devices -j |
+	jq -r '.devices[][] | select(.name | startswith("agent:")) | [.udid, .state, (.name | ltrimstr("agent:"))] | @tsv' |
+	while IFS=$'\t' read -r udid state dir; do
+		stamp="$STATE_DIR/$udid"
+
+		if [ ! -d "$dir" ]; then
+			[ "$state" = Booted ] && xcrun simctl shutdown "$udid" 2>/dev/null || true
+			xcrun simctl delete "$udid" && log "deleted $udid ($dir is gone)"
+			rm -f "$stamp"
+			continue
+		fi
+
+		if [ "$state" != Booted ]; then
+			rm -f "$stamp"
+			continue
+		fi
+
+		if printf '%s\n' "$procs" | grep -F "$udid" |
+			grep -vF "CoreSimulator/Devices/$udid" |
+			grep -vq AgentDeviceRunnerUITests; then
+			echo "$now" >"$stamp"
+			continue
+		fi
+
+		[ -f "$stamp" ] || echo "$now" >"$stamp"
+		if [ $((now - $(cat "$stamp"))) -ge $((IDLE_MINUTES * 60)) ]; then
+			xcrun simctl shutdown "$udid" && log "shut down $udid (idle ${IDLE_MINUTES}m, $dir)"
+			rm -f "$stamp"
+		fi
+	done

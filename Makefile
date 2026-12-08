@@ -7,7 +7,7 @@
 DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 SKILL_DIRS := $(HOME)/.claude/skills $(HOME)/.claude_personal/skills $(HOME)/.agents/skills
 
-.PHONY: install uninstall sync autosync help
+.PHONY: install uninstall sync autosync simreaper help
 
 help: ## Show available targets
 	@grep -E '^[a-z][a-zA-Z-]*:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
@@ -33,6 +33,9 @@ install: uninstall ## Link skills, CLIs and global instructions into Claude Code
 	ln -sfn "$(DIR)/AGENTS.global.md" "$(HOME)/.claude_personal/CLAUDE.md"
 	ln -sfn "$(DIR)/AGENTS.global.md" "$(HOME)/.codex/AGENTS.md"
 	@git -C "$(DIR)" config core.hooksPath githooks
+ifeq ($(shell uname),Darwin)
+	@$(MAKE) --no-print-directory simreaper
+endif
 
 sync: ## Pull main; the post-merge hook reruns install
 	git -C "$(DIR)" pull --ff-only --quiet
@@ -56,6 +59,23 @@ ifeq ($(shell uname),Darwin)
 else
 	(crontab -l 2>/dev/null | grep -v agents-sync; echo '0 * * * * make -C "$(DIR)" sync >/dev/null 2>&1 # agents-sync') | crontab -
 endif
+
+REAPER_PLIST := $(HOME)/Library/LaunchAgents/local.sim-reaper.plist
+
+simreaper: ## Run bin/sim-reaper every minute (macOS only)
+	@mkdir -p "$(dir $(REAPER_PLIST))"
+	@printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+		'<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+		'<plist version="1.0"><dict>' \
+		'<key>Label</key><string>local.sim-reaper</string>' \
+		'<key>ProgramArguments</key><array><string>$(DIR)/bin/sim-reaper</string></array>' \
+		'<key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string></dict>' \
+		'<key>StartInterval</key><integer>60</integer>' \
+		'<key>StandardOutPath</key><string>$(HOME)/Library/Logs/sim-reaper.log</string>' \
+		'<key>StandardErrorPath</key><string>$(HOME)/Library/Logs/sim-reaper.log</string>' \
+		'</dict></plist>' > "$(REAPER_PLIST)"
+	-@launchctl bootout gui/$$(id -u) "$(REAPER_PLIST)" 2>/dev/null
+	@launchctl bootstrap gui/$$(id -u) "$(REAPER_PLIST)"
 
 uninstall: ## Remove only the links that point into this repo
 	@for target in $(SKILL_DIRS); do \

@@ -15,7 +15,10 @@ Several agents share the user's machine. Check its load before heavy work and ho
 ### iOS Simulators
 
 - Only iPhone 16e on the latest iOS runtime. Never install others.
-- Create your own, use it by UDID, delete it when done.
+- Create your own, named `agent:<absolute path of your working directory>`, and use it by UDID.
+- Only touch simulators with your own name. Never shut down or delete anyone else's.
+- Delete yours when done, even if the task failed or was abandoned.
+- `sim-reaper` shuts yours down after 10 idle minutes and deletes it once your working directory is gone. If it was shut down, boot it again.
 - At most 2 booted. If 2 are, wait.
 
 ### Node
