@@ -5,3 +5,5 @@ disable-model-invocation: true
 ---
 
 Land this work on main: merge its pull request if it has one, otherwise merge into main. Then settle the thread.
+
+If the session had friction, suggest running `/retro` so its lessons aren't lost.
