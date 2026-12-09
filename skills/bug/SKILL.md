@@ -6,10 +6,10 @@ disable-model-invocation: true
 
 Fix the bug at its root cause. A bug is a signal, not just something to patch. Report what you did and found at each step.
 
-1. Triage: read the official docs for what's involved. Is it really a bug, or intended behavior? Is it a duplicate, already fixed, or in progress?
+1. Triage: is it really a bug, or intended behavior? Is it a duplicate, already fixed, or in progress?
 2. Reproduce it twice the way I hit it, in the real app, without faking the state. If only part reproduces, fix that and ask me about the rest. If nothing does, stop and tell me what you tried.
-3. Find the root cause: where did it first go wrong? Search for known issues: issue trackers, forums, release notes, talks. Don't anchor on your first guess: form competing hypotheses and confirm one with runtime evidence before you fix it. When a fix fails, question what you assumed before you try another.
-4. Fix the cause, not the symptom. Ask why it broke before you decide how to handle it, and learn how others fixed it. Avoid the fix smells below.
+3. Find the root cause: where did it first go wrong? Is it a known issue? Don't anchor on your first guess: form competing hypotheses and confirm one with runtime evidence before you fix it. When a fix fails, question what you assumed before you try another.
+4. Fix the cause, not the symptom. Ask why it broke before you decide how to handle it, and how others fixed it. Avoid the fix smells below.
 5. Fix the bug class, not the instance: where else does this pattern show up?
 6. Close the test gap: did anything test this area? If not, add tests for what users do there, not just for this bug, including a regression test that fails without the fix.
 7. Close the observability gap: was the cause hard to find? Make the next bug like this point straight to its cause.
@@ -18,6 +18,17 @@ Fix the bug at its root cause. A bug is a signal, not just something to patch. R
 10. Prove it with before and after from the real app: a video when needed, otherwise an image, otherwise text.
 
 Finally, ask yourself what we missed, and offer to run bug-redesign. Recommend it if this is a recurring bug or the bug class showed up in several places.
+
+## Credible sources
+
+Read the official docs first, and come back to these at each step:
+
+- Official docs
+- Prior art
+- Issue trackers
+- Forums
+- Release notes
+- Talks
 
 ## Fix smells
 
