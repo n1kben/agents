@@ -1,6 +1,6 @@
 ---
 name: unpack
-description: Map what a problem really needs before designing, by answering and asking one concrete question at a time until we share an understanding.
+description: Talk a problem through until we both know what it really needs, and what can wait.
 disable-model-invocation: true
 ---
 
