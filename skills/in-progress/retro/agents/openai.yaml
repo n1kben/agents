@@ -1,0 +1,5 @@
+interface:
+  display_name: "Retro"
+  short_description: "Report what would make the next session go smoother"
+policy:
+  allow_implicit_invocation: false
