@@ -1,0 +1,5 @@
+interface:
+  display_name: "Distill"
+  short_description: "Talk something down to its core ideas"
+policy:
+  allow_implicit_invocation: false
