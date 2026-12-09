@@ -1,0 +1,5 @@
+interface:
+  display_name: "Land"
+  short_description: "Land finished work on main and settle the thread"
+policy:
+  allow_implicit_invocation: false
