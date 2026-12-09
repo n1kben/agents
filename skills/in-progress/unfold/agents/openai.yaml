@@ -1,5 +1,0 @@
-interface:
-  display_name: "Unfold"
-  short_description: "Unfold a hard part into its meaning, concepts and laws"
-policy:
-  allow_implicit_invocation: false

@@ -37,4 +37,4 @@ A fix, strongest first:
 5. Checked: a runtime assertion fails fast.
 6. Tested: a test catches it.
 
-When the cause is scattered or tangled, the seams are wrong: unfold it with the unfold skill and rebuild it on what that finds.
+When the cause is scattered or tangled, the seams are wrong: distill it with the distill skill and rebuild it on what that finds.
