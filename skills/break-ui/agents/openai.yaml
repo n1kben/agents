@@ -1,0 +1,5 @@
+interface:
+  display_name: "Break UI"
+  short_description: "Throw the worst real data, states and conditions at a UI and show what breaks"
+policy:
+  allow_implicit_invocation: false

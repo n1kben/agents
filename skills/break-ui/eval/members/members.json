@@ -1,0 +1,7 @@
+[
+  { "id": 1, "name": "Sarah Chen", "team": "Design", "phone": "0701234567", "notes": "", "active": true, "role": "sales", "fee": 400, "discount": 0 },
+  { "id": 2, "name": "Marco Ruiz", "team": "Engineering", "phone": "0702345678", "notes": "Prefers email.", "active": true, "role": "driver", "fee": 400, "discount": 50 },
+  { "id": 3, "name": "Ada Owens", "team": "Product", "phone": "0703456789", "notes": "", "active": false, "role": "sales", "fee": 300, "discount": 0 },
+  { "id": 4, "name": "Tom Weber", "team": "Marketing", "phone": "0704567890", "notes": "", "active": true, "role": "driver", "fee": 400, "discount": 100 },
+  { "id": 5, "name": "Lena Park", "team": "Design", "phone": "0705678901", "notes": "Back in March.", "active": true, "role": "sales", "fee": 400, "discount": 0 }
+]
