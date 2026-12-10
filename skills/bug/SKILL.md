@@ -13,7 +13,7 @@ Fix the bug at its root cause. A bug is a signal, not just something to patch. R
 5. Fix the bug class, not the instance: where else does this pattern show up?
 6. Close the test gap: did anything test this area? If not, add tests for what users do there, not just for this bug, including a regression test that fails without the fix.
 7. Close the observability gap: was the cause hard to find? Make the next bug like this point straight to its cause.
-8. Challenge the fix: is it the root cause or a guess, a hack, a fix smell, or more than it needs to be? Act on what you find.
+8. Adversarially verify and challenge the fix: is it the root cause or a guess, a hack, a fix smell, or more than it needs to be? Act on what the review finds.
 9. Check the blast radius: do nearby flows still work?
 10. Prove it with before and after from the real app: a video when needed, otherwise an image, otherwise text.
 
