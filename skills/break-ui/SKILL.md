@@ -6,12 +6,13 @@ disable-model-invocation: true
 
 Break this UI the way real use does.
 
-First, read the code and plan how real use could break it:
+First, read the code for what it assumes, and plan how real use breaks each assumption:
 
-- **Data:** the worst real values for everything it shows.
-- **States:** every state it can be in.
-- **Interruptions:** what users do mid-action.
-- **Conditions:** the sizes, themes and networks it really meets.
+- **Data:** the worst real values for everything it shows: long, short, missing, zero, one, many, other languages, and dates across time zones.
+- **States:** every state it can be in, like empty, loading, error and half filled in.
+- **Interruptions:** what happens mid-action: double clicks, switching to another item, going back, reloading, leaving and coming back, and the data changing elsewhere.
+- **Devices:** small and large screens, dark mode, zoom and large text, touch and keyboard.
+- **Network:** slow, failing, dropped mid-request, and answering out of order.
 
 Write the plan as a table of what you'll try. Try each row in the running app, the way a real user under real conditions would, and add rows as you find more.
 
