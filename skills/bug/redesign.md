@@ -1,8 +1,4 @@
----
-name: bug-redesign
-description: After a bug fix, redesign the code so this class of bug can't exist, with before and after proof.
-disable-model-invocation: true
----
+# Redesign
 
 A bug is a signal the design is wrong. The goal is to design the bug class away, not just this instance.
 

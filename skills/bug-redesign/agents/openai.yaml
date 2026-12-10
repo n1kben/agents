@@ -1,5 +1,0 @@
-interface:
-  display_name: "Bug redesign"
-  short_description: "Redesign so this class of bug can't exist"
-policy:
-  allow_implicit_invocation: false

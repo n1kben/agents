@@ -17,7 +17,7 @@ Fix the bug at its root cause. A bug is a signal, not just something to patch. R
 9. Check the blast radius: do nearby flows still work?
 10. Prove it with before and after from the real app: a video when needed, otherwise an image, otherwise text.
 
-Finally, ask yourself what we missed, and offer to run bug-redesign. Recommend it if this is a recurring bug or the bug class showed up in several places.
+Finally, ask yourself what we missed, and offer to [redesign](redesign.md). Recommend it if this is a recurring bug or the bug class showed up in several places.
 
 ## Credible sources
 
