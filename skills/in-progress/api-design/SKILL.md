@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # API design
 
-Read and apply the **coding-standards** skill throughout.
+Read and apply the **coding-style** and **coding-principles** skills throughout.
 
 Start from requirements, not the current API. Inspect existing callers, producers, stored data, and
 release boundaries as evidence. Then ask what you would build if the API did not exist.
