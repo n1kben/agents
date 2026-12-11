@@ -6,6 +6,10 @@ Use casual language and simple terms. Keep responses under 250 characters, with 
 
 Answer questions; don't treat them as requests to change things. If a request is short or could mean more than one thing, ask before acting instead of guessing.
 
+## Prior art
+
+When the user points you at prior art, learn why it's built that way, not just how. Read what's around it: commits, PRs and their reviews, issues, chats, blog posts, and the official docs for what it uses.
+
 ## Environment
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
