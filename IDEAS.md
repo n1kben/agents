@@ -1,8 +1,0 @@
-- My thinking is that we should try to leverage spawning subagents with prompts eg. "Is this really the root cause?", "I feel like this could be simpler?"
-- Some kind of back and forth skill for when discussing, telling to use 150 chars at most, using types and psuedocode.
-- A bug fix skill that talk about root cause, repro, attack the premise, refactor out of existance.
-- noob skill for learning words
-- tired dad skill
-- ketchup skill
-- review: We got time, dont rush it, verify one at a time.
-- essence (what is the esence, less is more, KISS)
