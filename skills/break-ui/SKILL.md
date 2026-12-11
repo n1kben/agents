@@ -22,4 +22,4 @@ Hand back three tables:
 - **Held.**
 - **Unverified:** what you couldn't try or make happen, and why.
 
-Only what you proved in the running app goes in the first two. Fix nothing until I ask, then fix each break at its root cause with [bug](../bug/SKILL.md). Never fix what's unverified.
+Only what you proved in the running app goes in the first two. Fix nothing until the user asks, then fix each break at its root cause with [bug](../bug/SKILL.md). Never fix what's unverified.
