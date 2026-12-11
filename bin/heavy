@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Run a heavy command once the machine has room for it.
+#
+#   heavy xcodebuild test ...
+#
+# Waiters form one first-come-first-served line. Only the head of the line
+# may start, and only when PAUSE seconds have passed since the last start,
+# the 1-minute load is under MAX_LOAD and free memory is over MIN_FREE_MEM
+# percent. The pause exists because load is a 1-minute average: a build that
+# just started hasn't shown up in it yet.
+#
+# Once started, a command holds nothing: the next waiter only needs the pause
+# to pass and the machine to have room. A waiter that dies leaves the line.
+# Waiting has no limit, so run it in the background.
+set -eu
+
+[ $# -gt 0 ] || { echo "usage: heavy <command> [args...]" >&2; exit 2; }
+
+PAUSE=${PAUSE:-45}
+POLL=${POLL:-3}
+MAX_LOAD=${MAX_LOAD:-$(($(sysctl -n hw.ncpu) * 3 / 4))}
+MIN_FREE_MEM=${MIN_FREE_MEM:-20}
+STATE_DIR=${STATE_DIR:-$HOME/.local/state/heavy}
+LINE="$STATE_DIR/line"
+LAST="$STATE_DIR/last-start"
+mkdir -p "$LINE"
+
+# Tickets sort by arrival time in microseconds, then by pid.
+ticket="$LINE/$(perl -MTime::HiRes=time -e 'printf "%016d", time * 1e6')-$$"
+touch "$ticket"
+trap 'rm -f "$ticket"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+say() { echo "heavy: $*" >&2; }
+last_status=
+
+while :; do
+	head=
+	ahead=0
+	for t in "$LINE"/*; do
+		[ -e "$t" ] || continue
+		kill -0 "${t##*-}" 2>/dev/null || { rm -f "$t"; continue; }
+		[ -n "$head" ] || head=$t
+		[ "$t" = "$ticket" ] && break
+		ahead=$((ahead + 1))
+	done
+
+	load=$(sysctl -n vm.loadavg | awk '{print $2}')
+	free=$(sysctl -n kern.memorystatus_level)
+	since=$(($(date +%s) - $(cat "$LAST" 2>/dev/null || echo 0)))
+
+	if [ "$head" != "$ticket" ]; then
+		status="waiting, $ahead ahead"
+	elif [ "$since" -lt "$PAUSE" ]; then
+		status="next, pausing $((PAUSE - since))s after the last start"
+	elif awk -v l="$load" -v m="$MAX_LOAD" 'BEGIN { exit !(l >= m) }'; then
+		status="next, load $load is at or over $MAX_LOAD"
+	elif [ "$free" -le "$MIN_FREE_MEM" ]; then
+		status="next, free memory $free% is at or under $MIN_FREE_MEM%"
+	else
+		date +%s >"$LAST"
+		rm -f "$ticket"
+		trap - EXIT INT TERM
+		say "starting: $*"
+		exec "$@"
+	fi
+
+	# Print only when the reason changes, not every pause countdown tick.
+	key=${status%%[0-9]*}
+	[ "$key" = "$last_status" ] || say "$status"
+	last_status=$key
+	sleep "$POLL"
+done

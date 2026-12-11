@@ -14,7 +14,7 @@ When the user points you at prior art, learn why it's built that way, not just h
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
 
-Several agents share the user's machine. Check its load before heavy work and hold back when it's busy. Stop what you started when you're done.
+Several agents share the user's machine. Run heavy commands, such as builds, test runs and booting a simulator, as `heavy <command>`. It waits in line until the machine has room, which can take long, so run it in the background. Stop what you started when you're done.
 
 ### iOS Simulators
 
@@ -23,7 +23,6 @@ Several agents share the user's machine. Check its load before heavy work and ho
 - Only touch simulators with your own name. Never shut down or delete anyone else's.
 - Delete yours when done, even if the task failed or was abandoned.
 - `sim-reaper` shuts yours down after 10 idle minutes and deletes it once your working directory is gone. If it was shut down, boot it again.
-- At most 2 booted. If 2 are, wait.
 
 ### Node
 
