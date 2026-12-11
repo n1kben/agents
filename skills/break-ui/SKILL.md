@@ -16,4 +16,10 @@ First, read the code for what it assumes, and plan how real use breaks each assu
 
 Write the plan as a table of what you'll try. Try each row in the running app, the way a real user under real conditions would, and add rows as you find more.
 
-Fill in each row's result: broke, with a screenshot or recording and where the fix goes; held; or untested, with why. Hand back the table, and fix nothing until I ask.
+Hand back three tables:
+
+- **Broke:** with a screenshot or recording, where the fix goes, and how and how often a real user hits it.
+- **Held.**
+- **Unverified:** what you couldn't try or make happen, and why.
+
+Only what you proved in the running app goes in the first two. Fix nothing until I ask, then fix each break at its root cause with [bug](../bug/SKILL.md). Never fix what's unverified.
