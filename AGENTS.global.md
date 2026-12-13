@@ -14,7 +14,7 @@ When the user points you at prior art, learn why it's built that way, not just h
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
 
-Several agents share the user's machine. Run heavy commands, such as builds, test runs and booting a simulator, as `heavy <command>`. It waits in line until the machine has room, which can take long, so run it in the background. Stop what you started when you're done.
+Several agents share the user's machine. Run heavy commands, such as builds, test runs and booting a simulator, as `heavy <command>`. It waits in line until the machine has room, which can take long, so run it in the background. Use `heavy --pre-merge` only for the final check right before you merge; it skips ahead in line. Never use it for builds or tests during development. Stop what you started when you're done.
 
 ### iOS Simulators
 

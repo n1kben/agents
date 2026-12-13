@@ -2,6 +2,7 @@
 # Run a heavy command once the machine has room for it.
 #
 #   heavy xcodebuild test ...
+#   heavy --pre-merge xcodebuild test ...
 #
 # Waiters form one first-come-first-served line. Only the head of the line
 # may start, and only when PAUSE seconds have passed since the last start,
@@ -12,9 +13,14 @@
 # Once started, a command holds nothing: the next waiter only needs the pause
 # to pass and the machine to have room. A waiter that dies leaves the line.
 # Waiting has no limit, so run it in the background.
+#
+# --pre-merge is only for the final check right before a merge. It moves the
+# command ahead of every other waiter, but it still waits for room.
 set -eu
 
-[ $# -gt 0 ] || { echo "usage: heavy <command> [args...]" >&2; exit 2; }
+class=1 label=
+if [ "${1:-}" = --pre-merge ]; then class=0 label=" (pre-merge)"; shift; fi
+[ $# -gt 0 ] || { echo "usage: heavy [--pre-merge] <command> [args...]" >&2; exit 2; }
 
 PAUSE=${PAUSE:-45}
 POLL=${POLL:-3}
@@ -25,8 +31,8 @@ LINE="$STATE_DIR/line"
 LAST="$STATE_DIR/last-start"
 mkdir -p "$LINE"
 
-# Tickets sort by arrival time in microseconds, then by pid.
-ticket="$LINE/$(perl -MTime::HiRes=time -e 'printf "%016d", time * 1e6')-$$"
+# Tickets sort by class (pre-merge first), arrival time in microseconds, then pid.
+ticket="$LINE/$class-$(perl -MTime::HiRes=time -e 'printf "%016d", time * 1e6')-$$"
 touch "$ticket"
 trap 'rm -f "$ticket"' EXIT
 trap 'exit 130' INT
@@ -38,12 +44,14 @@ last_status=
 while :; do
 	head=
 	ahead=0
+	pre=0
 	for t in "$LINE"/*; do
 		[ -e "$t" ] || continue
 		kill -0 "${t##*-}" 2>/dev/null || { rm -f "$t"; continue; }
 		[ -n "$head" ] || head=$t
 		[ "$t" = "$ticket" ] && break
 		ahead=$((ahead + 1))
+		case ${t##*/} in 0-*) pre=$((pre + 1)) ;; esac
 	done
 
 	load=$(sysctl -n vm.loadavg | awk '{print $2}')
@@ -52,6 +60,7 @@ while :; do
 
 	if [ "$head" != "$ticket" ]; then
 		status="waiting, $ahead ahead"
+		[ "$pre" -eq 0 ] || status="$status ($pre pre-merge)"
 	elif [ "$since" -lt "$PAUSE" ]; then
 		status="next, pausing $((PAUSE - since))s after the last start"
 	elif awk -v l="$load" -v m="$MAX_LOAD" 'BEGIN { exit !(l >= m) }'; then
@@ -63,7 +72,7 @@ while :; do
 		date +%s >"$LAST.$$.tmp" && mv "$LAST.$$.tmp" "$LAST"
 		rm -f "$ticket"
 		trap - EXIT INT TERM
-		say "starting: $*"
+		say "starting$label: $*"
 		exec "$@"
 	fi
 
