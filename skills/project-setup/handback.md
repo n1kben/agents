@@ -26,6 +26,14 @@ Put the sections to cover in chat in the README. With pull requests, also save t
 ```
 -->
 
+## Files
+
+<!-- each changed non-test file, with how many other non-test files import it, so shared files stand out, e.g.:
+- `src/checkout/PrototypeBanner.tsx` 0
+- `src/checkout/useCart.ts` 2
+- `src/lib/format.ts` 41
+-->
+
 ## Demo
 
 <!-- one clip or screenshot per user-facing change. Practice the flow once and fix what goes wrong, then record it in one clean take -->
