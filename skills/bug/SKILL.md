@@ -1,7 +1,6 @@
 ---
 name: bug
-description: Fix a bug at its root cause, reproduced in the real app, with before and after proof.
-disable-model-invocation: true
+description: Use when fixing a bug.
 ---
 
 Fix the bug at its root cause. A bug is a signal, not just something to patch. Report what you did and found at each step.

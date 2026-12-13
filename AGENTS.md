@@ -1,6 +1,6 @@
 ## Skills
 
-- Every skill except `playwright-cli` and `git-repo-cache` must require explicit user invocation: set `disable-model-invocation: true` in `SKILL.md` and `policy.allow_implicit_invocation: false` in `agents/openai.yaml`.
+- Every skill except `playwright-cli`, `git-repo-cache` and `bug` must require explicit user invocation: set `disable-model-invocation: true` in `SKILL.md` and `policy.allow_implicit_invocation: false` in `agents/openai.yaml`.
 
 ## Claude Code
 
