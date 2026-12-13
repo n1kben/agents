@@ -59,7 +59,8 @@ while :; do
 	elif [ "$free" -le "$MIN_FREE_MEM" ]; then
 		status="next, free memory $free% is at or under $MIN_FREE_MEM%"
 	else
-		date +%s >"$LAST"
+		# Write then rename, like git refs, so readers never see an empty file.
+		date +%s >"$LAST.$$.tmp" && mv "$LAST.$$.tmp" "$LAST"
 		rm -f "$ticket"
 		trap - EXIT INT TERM
 		say "starting: $*"
