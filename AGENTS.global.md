@@ -10,6 +10,10 @@ Answer questions; don't treat them as requests to change things. If a request is
 
 When the user points you at prior art, learn why it's built that way, not just how. Read what's around it: commits, PRs and their reviews, issues, chats, blog posts, and the official docs for what it uses.
 
+## Demo
+
+When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshot, then text.
+
 ## Environment
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
