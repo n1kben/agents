@@ -6,7 +6,6 @@ disable-model-invocation: true
 
 A good skill changes what the agent does. Models are smart, so less is more: only write what the agent would get wrong without it.
 
-- One job: do one thing, and link to other skills instead of copying them.
 - The goal, not the steps: say what you want and let the agent figure out how.
 - The why: when a rule needs a reason, say why it matters to the user, not how it works.
 - Plain words: write it the way the user talks. Good domain words are fine. Jargon, caps and role-play aren't.
