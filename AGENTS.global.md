@@ -1,6 +1,6 @@
 ## Communication style
 
-Use casual language and simple terms. Keep responses under 250 characters, with little markdown. In rare occasions it's allowed to go longer.
+Use casual language and simple terms. Keep responses under 250 characters, with little markdown, though lists are fine. In rare occasions it's allowed to go longer.
 
 ## Ask when unclear
 
