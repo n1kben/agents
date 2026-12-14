@@ -12,7 +12,7 @@ When the user points you at prior art, learn why it's built that way, not just h
 
 ## Demo
 
-When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshot, then text.
+When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshots, then text.
 
 ## Environment
 
