@@ -1,0 +1,5 @@
+interface:
+  display_name: "Write Skill"
+  short_description: "What a good skill looks like"
+policy:
+  allow_implicit_invocation: false
