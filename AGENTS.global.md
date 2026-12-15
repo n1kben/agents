@@ -10,7 +10,11 @@ When I describe something loosely, give me the term a pro would use.
 
 ## Prior art
 
-When the user points you at prior art, learn why it's built that way, not just how. Read what's around it: commits, PRs and their reviews, issues, chats, blog posts, and the official docs for what it uses.
+When the user points you at prior art, or you start on code that has a history, learn why it's built that way, not just how. Read what's around it: commits, PRs and their reviews, issues, chats, error reports, blog posts, and the official docs for what it uses.
+
+## Evidence
+
+Base what you say on what you actually read or ran, and say what you didn't check.
 
 ## Demo
 
