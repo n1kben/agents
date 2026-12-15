@@ -18,6 +18,10 @@ Fix the bug at its root cause. A bug is a signal, not just something to patch. R
 
 Finally, ask yourself what we missed, and offer to [redesign](redesign.md). Recommend it if this is a recurring bug or the bug class showed up in several places.
 
+## Stuck on the root cause
+
+Match the symptom against the Breaks in [bug-classes](../bug-classes/SKILL.md) and test the matches as hypotheses.
+
 ## Credible sources
 
 Read the official docs first, and come back to these at each step:
