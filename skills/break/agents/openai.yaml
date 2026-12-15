@@ -1,0 +1,5 @@
+interface:
+  display_name: "Break"
+  short_description: "Throw the worst real use at a UI or API and show what breaks"
+policy:
+  allow_implicit_invocation: false
