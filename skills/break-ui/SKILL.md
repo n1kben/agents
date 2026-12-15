@@ -14,7 +14,7 @@ First, read the code for what it assumes, and plan how real use breaks each assu
 - **Devices:** small and large screens, dark mode, zoom and large text, touch and keyboard.
 - **Network:** slow, failing, dropped mid-request, and answering out of order.
 
-Write the plan as a table of what you'll try. Try each row in the running app, the way a real user under real conditions would, and add rows as you find more.
+Write the plan as a table of what you'll try. Try each row in the running app, the way a real user under real conditions would. When something breaks or surprises you, explore that category of break and add rows for what you find.
 
 Hand back three tables:
 
