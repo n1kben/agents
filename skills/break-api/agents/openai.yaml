@@ -1,0 +1,5 @@
+interface:
+  display_name: "Break API"
+  short_description: "Throw the worst real data, callers and conditions at an API and show what breaks"
+policy:
+  allow_implicit_invocation: false
