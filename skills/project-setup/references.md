@@ -7,6 +7,6 @@ Find the best sources, in two groups:
 
 Ask the user first: what they admire, what they avoid, what they trust. Then search wide and read the real thing.
 
-List each in the README with what to learn and when to look. No bare links.
+List each in the README with what to learn and when to look. Link to where to start, not to single pages.
 
 On a rerun, check the links and look for better sources.
