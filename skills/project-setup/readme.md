@@ -1,44 +1,50 @@
 # README
 
-Ask what the project aims to be, not what it is today:
+Describe the project as it is today, so agents are as careful as it needs and no more.
 
-- Stage: exploring, growing or established, and how long it must last
-- Audience: who, how many, which devices, markets and languages
-- Stakes: a year from now an agent's change caused a disaster. What happened?
-- Trade-offs: a strict ranking, no ties
-- Non-goals: what it won't do, including whether old versions must keep working
-- Reference: what to match, and whether to beat it
-- Platform: whose UI conventions. Recommend native components
-- Decisions: the few an agent would undo, with what was rejected and a link
-- Scary areas: where changes need extra care
-- Promises: who relies on what, promised or not
-- Hard to undo: data, money, messages, releases, and who approves them
-- Shipping: pull requests or main, and how it deploys
-- Environments: which agents may touch, and where errors and analytics live. Turn every "never" into a permission or hook
-- Sensitive data: what, where it flows, which rules apply
+Start with Now. Its answers decide what else is worth asking. To find what needs care, ask: a year from now an agent's change caused a disaster. What happened?
 
-Write one line per answer into this template. Leave out what's empty.
+Write one line per answer. Leave out what's empty.
 
 ```md
 # <Name>
 
 <What it is and who it's for.>
 
-## Goals
+## Now
 
-- <Stage, audience, stakes, ranked trade-offs, reference, platform>
+- <Who uses it, how many, and what they rely on, promised or not>
+- <What may break, like data or old versions, and what never may>
+- <Pull requests or main, and how it deploys>
+- <What it will become, and whether to build for that yet>
 
-## Non-goals
+## Taste
 
-- <What it won't do>
+- <What it should feel like, what to match, and what wins when goals conflict>
+- <Devices, markets, languages, and whose UI conventions, native by default>
 
-## Promises
+## Not doing
 
-- <Who relies on what, what's hard to undo, sensitive data>
+- <What someone might expect, but it won't do>
 
-## Working on it
+## Take care
 
-- <Shipping, environments, scary areas, decisions>
+- <Scary areas and sensitive data>
+- <Decisions an agent would undo, with what was rejected and a link>
+
+## Ask first
+
+- <What's hard to undo, like data, money, messages and releases, and who approves it>
+- <Environments agents may not touch>
+
+## Ways of working
+
+- Loop: <trying something out together: how the user sees it, what to skip>
+- Ship: <everything else: what must be done before it lands>
+
+## Checks
+
+- <Command: what it proves, when to run it>
 
 ## Handback
 
@@ -50,5 +56,5 @@ Write one line per answer into this template. Leave out what's empty.
 
 ## Getting started
 
-<One or two commands.>
+<One or two commands, and where errors and analytics live.>
 ```
