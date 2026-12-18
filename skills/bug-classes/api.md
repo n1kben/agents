@@ -74,7 +74,7 @@ Each entry gives **Breaks** (how it fails), **Probe** (a question to ask of the 
 - **Referential integrity**
   - Breaks: orphaned rows, dangling references.
   - Probe: what happens to children when the parent is deleted?
-  - Fix: foreign keys; explicit ownership and cascade rules.
+  - Fix: explicit ownership and cascade rules, enforced in one place: foreign keys, or app code that tolerates orphans when FKs would block sharding or soft-deletes (GitHub and Zendesk skip them; Goedecke).
 - **Duplicate entities**
   - Probe: what stops two records representing the same real thing?
   - Fix: natural keys, unique constraints.
@@ -186,7 +186,7 @@ Each entry gives **Breaks** (how it fails), **Probe** (a question to ask of the 
 - **Schema evolution**
   - Breaks: old records in a new format; a renamed enum value stored in the DB.
   - Probe: can the new code read every old record, and the old code every new one?
-  - Fix: expand/contract (Fowler's Parallel Change); versioned schemas; never reuse names.
+  - Fix: expand/contract (Fowler's Parallel Change); versioned schemas; never reuse names. Keep storage and transport loose, and parse strictly where the data is used, not in middlemen (Goedecke, kentonv).
 - **Version skew during deploy**
   - Breaks: old and new instances run side by side and disagree.
   - Probe: does this work with N-1 and N running at the same time?
@@ -230,3 +230,5 @@ Each entry gives **Breaks** (how it fails), **Probe** (a question to ask of the 
 - RFC 9457: Problem Details for HTTP APIs
 - George Candea and Armando Fox: "Crash-Only Software"
 - TigerBeetle: TigerStyle
+- Sean Goedecke: "Your code should be more flexible than your domain model" (https://www.seangoedecke.com/invalid-states/)
+- Kenton Varda (kentonv): HN comment on why protobuf dropped `required` (https://news.ycombinator.com/item?id=18190005)
