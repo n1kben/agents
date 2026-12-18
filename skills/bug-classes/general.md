@@ -19,7 +19,7 @@ Each entry gives:
 - **Illegal states**
   - Breaks: `isLoading && isError` both true; `status: "paid"` with `paidAt: null`.
   - Probe: which combinations of these fields are impossible in the domain but allowed by the type?
-  - Fix: make illegal states unrepresentable. `type State = Loading | Failed(error) | Done(data)`.
+  - Fix: make illegal states unrepresentable in types, where loosening later breaks no one. Not in stored data: old rows can't follow new rules (see Schema evolution in [api.md](api.md)). `type State = Loading | Failed(error) | Done(data)`.
 - **Nullability and absence**
   - Breaks: `null` reaches code that assumed a value; `Maybe` says something is missing but not why.
   - Probe: what happens when this is absent or empty? Does the caller learn why?
@@ -86,6 +86,10 @@ Each entry gives:
   - Breaks: five feature flags make 32 code paths, most never tested.
   - Probe: which combinations of flags or options have never run together?
   - Fix: fewer, short-lived flags; remove flags when rollout completes.
+- **Features safe alone, unsafe together**
+  - Breaks: two sound unsafe libraries are unsound together (Rayon plus setjmp/longjmp); Ada features that are each type-safe combine into a hole.
+  - Probe: was this guarantee checked alone, or next to everything else that's already there?
+  - Fix: unsafe code may only do what safe code could, in principle, also do (observational equivalence).
 - **Rarely executed paths**
   - Breaks: error handlers, fallbacks, cache-miss and recovery paths rot because they almost never run.
   - Probe: how often does this branch run in production? When did it last run?
@@ -150,6 +154,10 @@ Each entry gives:
   - Breaks: unbounded caches, queues, retries or loops eventually exhaust memory.
   - Probe: what is the upper bound on this?
   - Fix: put a limit on everything (TigerStyle).
+- **Process leaks and PID reuse**
+  - Breaks: ignored exit codes; zombies; deadlock on full pipes; grandchildren that survive a kill; a reused PID, so `kill(pid)` hits a stranger.
+  - Probe: who reaps this child, drains its pipes, and kills its descendants?
+  - Fix: a process library that does all three (duct); pidfd over raw PIDs; a supervisor that owns the whole tree.
 
 ## 8. Observability
 
@@ -187,6 +195,10 @@ Each entry gives:
 - **I/O inside loops**
   - Probe: is there a call, query or fetch inside a loop?
   - Fix: batch; push ifs up, fors down (matklad).
+- **Crossing between languages**
+  - Breaks: a hotspot rewritten in a faster language gets slower, because round trips and copies at the boundary eat the gain (VS Code's C++ text buffer).
+  - Probe: how often does one operation cross the boundary, and what is copied each time?
+  - Fix: fix the data structure first; if you must cross, batch per call.
 
 ## 11. Evolution
 
@@ -201,6 +213,10 @@ Each entry gives:
 - **Coupling**
   - Probe: if this changes, what else must change?
   - Fix: reduce connascence (position → names, meaning → enums, keep strong connascence local); deep modules (Ousterhout).
+- **Midlayers and frameworks**
+  - Breaks: a midlayer forces every caller through the same steps, and the first odd caller can't fit; a host whose plugins reach into its internals can no longer change.
+  - Probe: does your code call theirs, or theirs call yours?
+  - Fix: helper libraries callers opt into, not a midlayer; give plugins a small declared surface.
 - **Shotgun surgery / divergent change**
   - Breaks: adding one payment method touches eight files; or one file changes for eight reasons.
   - Fix: gather each concept in one place.
@@ -224,9 +240,13 @@ Each entry gives:
 ## 13. Testability
 
 - **Hidden dependencies**
-  - Fix: inject clock, IO and randomness.
+  - Fix: inject clock, IO and randomness; let the consumer define a small interface, so a fake needs two methods, not forty.
 - **Flaky tests**
   - Fix: determinism; no shared state between tests.
+- **Tests that wipe the DB**
+  - Breaks: truncating between tests is slow, hides bugs that need existing data, and blocks running tests in parallel.
+  - Probe: does any test assert on totals (`count == 1`) or need an empty table?
+  - Fix: each test creates its own data with unique IDs and checks only that.
 
 ---
 
@@ -251,3 +271,13 @@ Each entry gives:
 - Jim Shore: "Fail Fast"
 - TigerBeetle: TigerStyle
 - Edsger Dijkstra: "Why numbering should start at zero"
+- Sean Goedecke: "Your code should be more flexible than your domain model" (https://www.seangoedecke.com/invalid-states/)
+- Florian Weimer: "A Hole in Ada Type Safety" (https://www.enyo.de/fw/notes/ada-type-safety.html)
+- Niko Matsakis: "Observational equivalence and unsafe code" (https://smallcultfollowing.com/babysteps/blog/2016/10/02/observational-equivalence-and-unsafe-code/)
+- Jack O'Connor: duct gotchas (https://github.com/oconnor663/duct.py/blob/0764961a8c799873a9375d4100ae9ddbee624594/gotchas.md)
+- Spencer Baugh: "The Unix process API is unreliable and unsafe" (https://catern.com/process.html)
+- VS Code: "Text Buffer Reimplementation" (https://code.visualstudio.com/blogs/2018/03/23/text-buffer-reimplementation)
+- Evan Martin: "Interfaces belong with users" (https://neugierig.org/software/blog/2019/11/interface-pattern.html)
+- Neil Brown: "Linux kernel design patterns: the midlayer mistake" (https://lwn.net/Articles/336262/)
+- Ted Kaminski: "The one ring problem: abstraction and power" (https://www.tedinski.com/2018/01/30/the-one-ring-problem-abstraction-and-power.html)
+- Cal Paterson: "Against database teardown" (https://calpaterson.com/against-database-teardown.html)
