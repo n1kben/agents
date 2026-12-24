@@ -20,7 +20,17 @@ set -eu
 
 class=1 label=
 if [ "${1:-}" = --pre-merge ]; then class=0 label=" (pre-merge)"; shift; fi
-[ $# -gt 0 ] || { echo "usage: heavy [--pre-merge] <command> [args...]" >&2; exit 2; }
+usage="usage: heavy [--pre-merge] <command> [args...]"
+case ${1:-} in
+-h | --help)
+	echo "$usage"
+	# The comment at the top of this file.
+	awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"
+	exit
+	;;
+# Anything else with a dash is a mistake, not a command: say so now, not after a wait in line.
+"" | -*) echo "$usage" >&2; exit 2 ;;
+esac
 
 PAUSE=${PAUSE:-45}
 POLL=${POLL:-3}
