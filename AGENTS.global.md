@@ -18,13 +18,15 @@ Base what you say on what you actually read or ran, and say what you didn't chec
 
 ## Demo
 
+While the user is trying something out, get them something to look at as fast as you can: a build, a screenshot or a video. Leave tests and reviews until they say it feels right.
+
 When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshots, then text.
 
 ## Environment
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
 
-Several agents share the user's machine. Run heavy commands, such as builds, test runs and booting a simulator, as `heavy <command>`. It waits in line until the machine has room, which can take long, so run it in the background. Use `heavy --pre-merge` only for the final check right before you merge; it skips ahead in line. Never use it for builds or tests during development. Stop what you started when you're done.
+Several agents share the user's machine. Run heavy commands, such as builds, test runs and booting a simulator, as `heavy <command>`. It waits in line until the machine has room, which can take long, so run it in the background. Use `heavy --pre-merge` for the final check right before you merge: it lets others pass for up to half an hour, so what the user wants to look at comes first. Stop what you started when you're done.
 
 ### iOS Simulators
 

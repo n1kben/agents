@@ -4,23 +4,25 @@
 #   heavy xcodebuild test ...
 #   heavy --pre-merge xcodebuild test ...
 #
-# Waiters form one first-come-first-served line. Only the head of the line
-# may start, and only when PAUSE seconds have passed since the last start,
-# free memory is over MIN_FREE_MEM percent and the CPU was less than MAX_CPU
-# percent busy over the last SAMPLE seconds. The pause gives a build that just
-# started time to get going. The load average is no good for this: it stays
-# high for minutes after the work is done, with the CPU idle.
+# Waiters form one line, first come first served, except that merge checks let
+# others pass (see --pre-merge). Only the head of the line may start, and only
+# when PAUSE seconds have passed since the last start, free memory is over
+# MIN_FREE_MEM percent and the CPU was less than MAX_CPU percent busy over the
+# last SAMPLE seconds. The pause gives a build that just started time to get
+# going. The load average is no good for this: it stays high for minutes after
+# the work is done, with the CPU idle.
 #
 # Once started, a command holds nothing: the next waiter only needs the pause
 # to pass and the machine to have room. A waiter that dies leaves the line.
 # Waiting has no limit, so run it in the background.
 #
-# --pre-merge is only for the final check right before a merge. It moves the
-# command ahead of every other waiter, but it still waits for room.
+# --pre-merge is for the final check right before a merge, which nobody sits and
+# waits for. It joins the line as if it came MERGE_YIELD seconds later, so builds
+# and demos someone wants to look at go first, but only for that long.
 set -eu
 
-class=1 label=
-if [ "${1:-}" = --pre-merge ]; then class=0 label=" (pre-merge)"; shift; fi
+yield=0 label=
+if [ "${1:-}" = --pre-merge ]; then yield=${MERGE_YIELD:-1800} label=" (pre-merge)"; shift; fi
 usage="usage: heavy [--pre-merge] <command> [args...]"
 case ${1:-} in
 -h | --help)
@@ -43,8 +45,8 @@ LINE="$STATE_DIR/line"
 LAST="$STATE_DIR/last-start"
 mkdir -p "$LINE"
 
-# Tickets sort by class (pre-merge first), arrival time in microseconds, then pid.
-ticket="$LINE/$class-$(perl -MTime::HiRes=time -e 'printf "%016d", time * 1e6')-$$"
+# Tickets sort by arrival time in microseconds, then pid.
+ticket="$LINE/$(perl -MTime::HiRes=time -e 'printf "%016d", (time + shift) * 1e6' "$yield")-$$"
 touch "$ticket"
 trap 'rm -f "$ticket"' EXIT
 trap 'exit 130' INT
@@ -55,7 +57,7 @@ say() { echo "heavy: $*" >&2; }
 # The first line of numbers is the average since boot, the second is the sample.
 cpu_busy() { iostat -n 0 -c 2 -w "$SAMPLE" | awk 'END { print 100 - $3 }'; }
 
-# Measuring takes a while, and a pre-merge command may have come ahead meanwhile.
+# Measuring takes a while, and someone may have passed a merge check meanwhile.
 first_in_line() {
 	for t in "$LINE"/*; do
 		kill -0 "${t##*-}" 2>/dev/null || continue
@@ -68,14 +70,12 @@ last_status=
 while :; do
 	head=
 	ahead=0
-	pre=0
 	for t in "$LINE"/*; do
 		[ -e "$t" ] || continue
 		kill -0 "${t##*-}" 2>/dev/null || { rm -f "$t"; continue; }
 		[ -n "$head" ] || head=$t
 		[ "$t" = "$ticket" ] && break
 		ahead=$((ahead + 1))
-		case ${t##*/} in 0-*) pre=$((pre + 1)) ;; esac
 	done
 
 	free=$(sysctl -n kern.memorystatus_level)
@@ -83,7 +83,6 @@ while :; do
 
 	if [ "$head" != "$ticket" ]; then
 		status="waiting, $ahead ahead"
-		[ "$pre" -eq 0 ] || status="$status ($pre pre-merge)"
 	elif [ "$since" -lt "$PAUSE" ]; then
 		status="next, pausing $((PAUSE - since))s after the last start"
 	elif [ "$free" -le "$MIN_FREE_MEM" ]; then
