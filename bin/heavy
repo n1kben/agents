@@ -6,9 +6,10 @@
 #
 # Waiters form one first-come-first-served line. Only the head of the line
 # may start, and only when PAUSE seconds have passed since the last start,
-# the 1-minute load is under MAX_LOAD and free memory is over MIN_FREE_MEM
-# percent. The pause exists because load is a 1-minute average: a build that
-# just started hasn't shown up in it yet.
+# free memory is over MIN_FREE_MEM percent and the CPU was less than MAX_CPU
+# percent busy over the last SAMPLE seconds. The pause gives a build that just
+# started time to get going. The load average is no good for this: it stays
+# high for minutes after the work is done, with the CPU idle.
 #
 # Once started, a command holds nothing: the next waiter only needs the pause
 # to pass and the machine to have room. A waiter that dies leaves the line.
@@ -32,9 +33,10 @@ case ${1:-} in
 "" | -*) echo "$usage" >&2; exit 2 ;;
 esac
 
-PAUSE=${PAUSE:-45}
+PAUSE=${PAUSE:-15}
 POLL=${POLL:-3}
-MAX_LOAD=${MAX_LOAD:-$(($(sysctl -n hw.ncpu) * 3 / 4))}
+MAX_CPU=${MAX_CPU:-70}
+SAMPLE=${SAMPLE:-10}
 MIN_FREE_MEM=${MIN_FREE_MEM:-20}
 STATE_DIR=${STATE_DIR:-$HOME/.local/state/heavy}
 LINE="$STATE_DIR/line"
@@ -49,6 +51,18 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 say() { echo "heavy: $*" >&2; }
+
+# The first line of numbers is the average since boot, the second is the sample.
+cpu_busy() { iostat -n 0 -c 2 -w "$SAMPLE" | awk 'END { print 100 - $3 }'; }
+
+# Measuring takes a while, and a pre-merge command may have come ahead meanwhile.
+first_in_line() {
+	for t in "$LINE"/*; do
+		kill -0 "${t##*-}" 2>/dev/null || continue
+		[ "$t" = "$ticket" ]
+		return
+	done
+}
 last_status=
 
 while :; do
@@ -64,7 +78,6 @@ while :; do
 		case ${t##*/} in 0-*) pre=$((pre + 1)) ;; esac
 	done
 
-	load=$(sysctl -n vm.loadavg | awk '{print $2}')
 	free=$(sysctl -n kern.memorystatus_level)
 	since=$(($(date +%s) - $(cat "$LAST" 2>/dev/null || echo 0)))
 
@@ -73,11 +86,11 @@ while :; do
 		[ "$pre" -eq 0 ] || status="$status ($pre pre-merge)"
 	elif [ "$since" -lt "$PAUSE" ]; then
 		status="next, pausing $((PAUSE - since))s after the last start"
-	elif awk -v l="$load" -v m="$MAX_LOAD" 'BEGIN { exit !(l >= m) }'; then
-		status="next, load $load is at or over $MAX_LOAD"
 	elif [ "$free" -le "$MIN_FREE_MEM" ]; then
 		status="next, free memory $free% is at or under $MIN_FREE_MEM%"
-	else
+	elif busy=$(cpu_busy) && [ "$busy" -ge "$MAX_CPU" ]; then
+		status="next, CPU $busy% busy is at or over $MAX_CPU%"
+	elif first_in_line; then
 		# Write then rename, like git refs, so readers never see an empty file.
 		date +%s >"$LAST.$$.tmp" && mv "$LAST.$$.tmp" "$LAST"
 		rm -f "$ticket"

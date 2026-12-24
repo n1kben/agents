@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Runs bin/merge-queue and its hook in throwaway repositories, with a stand-in for heavy."""
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+GITS = [folder for folder in ("/usr/bin", "/opt/homebrew/bin") if os.path.exists(f"{folder}/git")]
+
+CHECK = """#!/bin/sh
+# Slow enough for others to join the line. Fails on a file called bad, or on half and other together.
+echo "start $(ls | tr '\\n' ' ')" >> $EVENTS
+echo $$ > $EVENTS.pid
+sleep ${CHECK_TIME:-0.3}
+echo end >> $EVENTS
+if [ -e bad ]; then echo "bad is here"; exit 1; fi
+if [ -e half ] && [ -e other ]; then echo "half and other don't go together"; exit 1; fi
+"""
+
+
+class Case(unittest.TestCase):
+    git_folder = GITS[0]
+
+    def setUp(self):
+        self.home = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+        os.makedirs(f"{self.home}/bin")
+        os.makedirs(f"{self.home}/.githooks")
+        self.file(f"{self.home}/bin/heavy", '#!/bin/sh\n[ "$1" = --pre-merge ] && shift\nexec "$@"\n')
+        self.file(f"{self.home}/.gitconfig", "[user]\nname = t\nemail = t@example.com\n[core]\nhooksPath = ~/.githooks\n")
+        os.symlink(f"{ROOT}/hooks/reference-transaction", f"{self.home}/.githooks/reference-transaction")
+        self.env = {"HOME": self.home, "PATH": f"{self.home}/bin:{self.git_folder}:/usr/bin:/bin", "EVENTS": f"{self.home}/events",
+                    "MERGE_QUEUE_STATE_DIR": f"{self.home}/state"}
+        self.main = f"{self.home}/repo"
+        self.git("init", "-q", "-b", "main", self.main, cwd=self.home)
+        self.file(f"{self.main}/check.sh", CHECK)
+        self.file(f"{self.main}/shared", "0\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+
+    def file(self, path, text):
+        with open(path, "w") as file:
+            file.write(text)
+        os.chmod(path, 0o755)
+
+    def shell(self, *args, cwd=None, **env):
+        return subprocess.run(args, cwd=cwd or self.main, env={**self.env, **env}, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, universal_newlines=True)
+
+    def git(self, *args, cwd=None):
+        done = self.shell("git", *args, cwd=cwd)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        return done.stdout.strip()
+
+    def configure(self, text="check = ./check.sh"):
+        self.file(f"{self.main}/.merge-queue", f"[merge-queue]\n{text}\n")
+        self.git("add", ".")
+        self.assertEqual(self.shell("git", "commit", "-qm", "queue", MERGE_QUEUE="1").returncode, 0)
+
+    def branch(self, name, file=None, text="x\n"):
+        folder = f"{self.home}/{name}"
+        self.git("worktree", "add", "-q", "-b", name, folder, "main")
+        self.commit(folder, file or name, text)
+        return folder
+
+    def commit(self, folder, file, text="x\n"):
+        self.file(f"{folder}/{file}", text)
+        self.git("add", ".", cwd=folder)
+        self.git("commit", "-qm", f"add {file}", cwd=folder)
+
+    def queue(self, name, **env):
+        return self.shell(f"{ROOT}/bin/merge-queue", f"{name} works", cwd=f"{self.home}/{name}", **env)
+
+    def start(self, name, **env):
+        process = subprocess.Popen([f"{ROOT}/bin/merge-queue", f"{name} works"], cwd=f"{self.home}/{name}", env={**self.env, **env},
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        self.addCleanup(lambda: (process.poll() is None and process.kill(), process.wait(), process.stdout.close()))
+        return process
+
+    def until(self, condition):
+        for _ in range(100):
+            if condition():
+                return
+            time.sleep(0.05)
+        self.fail("waited too long")
+
+    def events(self):
+        try:
+            with open(f"{self.home}/events") as file:
+                return file.read()
+        except FileNotFoundError:
+            return ""
+
+    def in_line(self, count):
+        """Waits until that many are in line."""
+        line = f"{self.main}/.git/merge-queue/line"
+        self.until(lambda: len([name for name in os.listdir(line) if re.fullmatch(r"\d+-\d+", name)]) == count)
+
+    def together(self, *names):
+        """The first is being checked when the rest join, one after the other, so they form one group."""
+        self.branch("first")
+        first = self.start("first", CHECK_TIME="1.5")
+        self.until(lambda: "start" in self.events())
+        rest = []
+        for name in names:
+            rest.append(self.start(name))
+            self.in_line(len(rest) + 1)
+        return [(process.communicate()[0], process.returncode) for process in [first, *rest]]
+
+    def merged(self):
+        return re.findall(r"Merge branch '(\w+)'", self.git("log", "--first-parent", "--reverse", "--format=%s", "main"))
+
+
+class Queue(Case):
+    def test_merges_and_moves_the_branch(self):
+        self.configure()
+        folder = self.branch("one")
+        self.configure("check = ./check.sh\n# main moves on")
+        done = self.queue("one")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "Merge branch 'one': one works")
+        self.assertEqual(self.git("rev-parse", "main^2"), self.git("rev-parse", "HEAD", cwd=folder))
+        self.assertTrue(os.path.exists(f"{self.main}/one"))
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.queue("one").returncode, 1)
+
+    def test_everyone_waiting_is_checked_once(self):
+        self.configure()
+        for name in "abcd":
+            self.branch(name)
+        results = self.together(*"abcd")
+        self.assertEqual([code for _, code in results], [0] * 5, results)
+        self.assertEqual(self.events().count("start"), 2)
+        self.assertEqual(self.merged(), ["first", *"abcd"])
+        self.assertIn("together with a, c, d", results[2][0])
+
+    def test_only_the_broken_one_leaves(self):
+        self.configure()
+        for name in "abcd":
+            self.branch(name, file="bad" if name == "c" else None)
+        results = self.together(*"abcd")
+        self.assertEqual([code for _, code in results], [0, 0, 0, 1, 0], results)
+        self.assertIn("bad is here", results[3][0])
+        self.assertEqual(self.merged(), ["first", *"abd"])
+
+    def test_two_that_only_break_together(self):
+        self.configure()
+        self.branch("half")
+        self.branch("other")
+        results = self.together("half", "other")
+        self.assertEqual([code for _, code in results], [0, 0, 1], results)
+
+    def test_conflicts(self):
+        self.configure()
+        self.branch("a", file="shared", text="a\n")
+        self.branch("b", file="shared", text="b\n")
+        self.branch("c")
+        results = self.together(*"abc")
+        self.assertEqual([code for _, code in results], [0, 0, 1, 0], results)
+        self.assertIn("it conflicts with main: shared", results[2][0])
+        self.assertEqual(self.merged(), ["first", "a", "c"])
+        self.assertEqual(self.git("status", "--porcelain", cwd=f"{self.home}/b"), "")
+
+    def test_someone_who_is_stopped_loses_their_place(self):
+        self.configure()
+        for name in "abc":
+            self.branch(name)
+        for how in (signal.SIGTERM, signal.SIGKILL):
+            with self.subTest(how=how):
+                os.path.exists(f"{self.home}/events") and os.remove(f"{self.home}/events")
+                name = "a" if how == signal.SIGTERM else "b"
+                leader = self.start(name, CHECK_TIME="30")
+                self.until(lambda: "start" in self.events())
+                with open(f"{self.home}/events.pid") as file:
+                    check = int(file.read())
+                leader.send_signal(how)
+                leader.wait()
+                if how == signal.SIGKILL:
+                    done = self.queue("c")
+                    self.assertEqual(done.returncode, 0, done.stdout)
+                self.until(lambda: subprocess.run(["ps", "-p", str(check)], stdout=subprocess.PIPE).returncode)
+        self.assertEqual(self.merged(), ["c"])
+
+    def test_a_group_starts_over_when_someone_leaves(self):
+        self.configure()
+        self.branch("a")
+        self.branch("b")
+        self.branch("first")
+        first = self.start("first", CHECK_TIME="1")
+        self.until(lambda: "start" in self.events())
+        a = self.start("a", CHECK_TIME="2")
+        self.in_line(2)
+        b = self.start("b")
+        self.until(lambda: self.events().count("start") == 2)
+        b.kill()
+        self.assertEqual(first.wait(), 0)
+        output = a.communicate()[0]
+        self.assertEqual(a.returncode, 0, output)
+        self.assertIn("b left the queue", output)
+        self.assertEqual(self.merged(), ["first", "a"])
+
+    def test_edits_in_mains_folder(self):
+        self.configure()
+        self.branch("a", file="shared", text="a\n")
+        self.branch("b")
+        self.file(f"{self.main}/shared", "mine\n")
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("uncommitted changes to the same files: shared", done.stdout)
+        self.assertEqual(self.queue("b").returncode, 0)
+        with open(f"{self.main}/shared") as file:
+            self.assertEqual(file.read(), "mine\n")
+
+    def test_work_done_while_waiting_is_kept(self):
+        self.configure()
+        folder = self.branch("a")
+        process = self.start("a", CHECK_TIME="1")
+        self.until(lambda: "start" in self.events())
+        self.commit(folder, "later")
+        output = process.communicate()[0]
+        self.assertIn("moved on", output)
+        self.assertTrue(os.path.exists(f"{folder}/later"))
+        self.assertFalse(os.path.exists(f"{self.main}/later"))
+
+    def test_without_a_check(self):
+        self.branch("a")
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("nothing was checked", done.stdout)
+
+    def test_a_branch_can_add_the_check(self):
+        folder = self.branch("a")
+        self.commit(folder, ".merge-queue", "[merge-queue]\ncheck = ./check.sh\n")
+        self.assertEqual(self.queue("a").returncode, 0)
+        self.assertIn("start", self.events())
+
+    def test_refuses(self):
+        folder = self.branch("a")
+        self.file(f"{folder}/loose", "x")
+        self.assertIn("commit your changes", self.queue("a").stdout)
+        self.assertEqual(self.shell(f"{ROOT}/bin/merge-queue", "x").returncode, 2)
+        self.assertEqual(self.shell(f"{ROOT}/bin/merge-queue").returncode, 2)
+
+    def test_origin(self):
+        origin, clone = f"{self.home}/origin", f"{self.home}/clone"
+        self.configure("check = ./check.sh\npush = true")
+        self.git("clone", "-q", "--bare", self.main, origin)
+        self.git("remote", "add", "origin", origin)
+        self.git("clone", "-q", origin, clone)
+        push = lambda name: (self.commit(clone, name), self.git("push", "-q", cwd=clone))
+        self.git("-C", clone, "config", "core.hooksPath", "/dev/null")
+        push("theirs")
+        self.branch("a")
+        process = self.start("a", CHECK_TIME="1")
+        self.until(lambda: "start" in self.events())
+        push("during")
+        output = process.communicate()[0]
+        self.assertEqual(process.returncode, 0, output)
+        self.assertIn("origin's main moved", output)
+        self.assertIn("pushed", output)
+        self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", cwd=origin))
+        for name in ("a", "theirs", "during"):
+            self.assertTrue(os.path.exists(f"{self.main}/{name}"), name)
+        # Pulling is allowed with the hook on, and so is going nowhere.
+        self.git("pull", "-q", cwd=clone)
+        push("more")
+        self.git("fetch", "-q", "origin")
+        self.git("merge", "-q", "--ff-only", "origin/main")
+
+
+class Hook(Case):
+    def blocked(self, *args):
+        before = self.git("rev-parse", "main")
+        done = self.shell("git", *args)
+        self.assertEqual(self.git("rev-parse", "main"), before, args)
+        self.assertIn("merge-queue", done.stdout, args)
+
+    def test_blocks_main_and_nothing_else(self):
+        self.configure()
+        folder = self.branch("a")
+        self.blocked("merge", "--no-ff", "a", "-m", "x")
+        self.git("merge", "--abort")
+        self.blocked("commit", "--allow-empty", "-m", "x")
+        self.blocked("merge", "--ff-only", "a")
+        self.blocked("update-ref", "refs/heads/main", "main~1")
+        self.blocked("reset", "--hard", "main~1")
+        self.git("reset", "-q", "--hard", "main")
+        self.git("commit", "--allow-empty", "-m", "x", cwd=folder)
+        for command in ("branch -f x main", "pack-refs --all", "gc -q", "switch -q -c y", "switch -q main", "branch -D y"):
+            self.git(*command.split())
+        self.assertEqual(self.shell("git", "commit", "--allow-empty", "-m", "x", MERGE_QUEUE="1").returncode, 0)
+
+    def test_leaves_other_repositories_alone(self):
+        self.git("commit", "--allow-empty", "-m", "x")
+        self.git("reset", "-q", "--hard", "main~1")
+
+
+if __name__ == "__main__":
+    # Each test in a process of its own, all at once, and the hook's with every git on this machine.
+    if len(sys.argv) > 1:
+        Case.git_folder = os.environ["TEST_GIT"]
+        unittest.main()
+    names = [f"{case.__name__}.{name}" for case in (Queue, Hook) for name in unittest.TestLoader().getTestCaseNames(case)]
+    jobs = [(name, folder) for name in names for folder in GITS]
+
+    def one(job):
+        return job, subprocess.run([sys.executable, __file__, job[0]], env={**os.environ, "TEST_GIT": job[1]},
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+
+    failed = 0
+    with ThreadPoolExecutor(5) as pool:
+        for (name, folder), done in pool.map(one, jobs):
+            print("ok  " if done.returncode == 0 else "FAIL", name, folder)
+            if done.returncode:
+                failed += 1
+                print(done.stdout)
+    sys.exit(bool(failed))
