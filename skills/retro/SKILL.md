@@ -11,6 +11,6 @@ Look back on this session, or the ones the user points you at, and tell the user
 - Missed skills: which skill should have kicked in and didn't?
 - Hindsight: knowing what we know now, what would we have built differently in the code?
 
-Only report what will likely cost the user again and is worth fixing. Skip small slips, what's already fixed, and questions with no findings. Most sessions have nothing to report.
+Only report what's worth fixing. Most sessions have nothing.
 
-For each finding, show where it happened and whether it's a repeat or a rule already covered it. Suggest one fix, preferably a check over a rule.
+For each finding, show where it happened and suggest one fix, preferably a check over a rule.
