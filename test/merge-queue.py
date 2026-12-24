@@ -207,6 +207,7 @@ class Queue(Case):
         self.in_line(2)
         b = self.start("b")
         self.in_line(3)
+        b.send_signal(signal.SIGSTOP)  # Keeps its place, but leaves leading the group to a.
         release()
         self.until(lambda: self.events().count("start") == 2)
         b.kill()
