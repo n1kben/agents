@@ -3,8 +3,8 @@
 
   merge-queue "what changes for the user"
 
-Run it in the branch's worktree with everything committed, in the background and
-without `heavy`. It waits as long as it takes, then says whether the branch merged.
+Run it in the branch's worktree with everything committed, in the background.
+It waits as long as it takes, then says whether the branch merged.
 
 Everyone waiting when the queue gets free is tested as one group: each branch is
 rebased on top of the ones ahead of it, and the result is checked once. If that
@@ -265,7 +265,7 @@ class Queue:
             os.remove(old)
         with open(log, "w") as output:
             # A session of its own, so that stopping it stops everything it started.
-            process = subprocess.Popen(["heavy", "--pre-merge", "sh", "-c", check], cwd=self.tree, stdin=subprocess.DEVNULL,
+            process = subprocess.Popen(["sh", "-c", check], cwd=self.tree, stdin=subprocess.DEVNULL,
                                        stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             write(self.checking, {"pid": process.pid, "started": started(process.pid)})

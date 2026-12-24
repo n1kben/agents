@@ -26,7 +26,7 @@ When handing back work, demo the happy paths and key failure paths. Skip paths t
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
 
-Several agents share the user's machine. Run heavy commands, such as builds, test runs and booting a simulator, as `heavy <command>`. It waits in line until the machine has room, which can take long, so run it in the background. Use `heavy --pre-merge` for the final check right before you merge: it lets others pass for up to half an hour, so what the user wants to look at comes first. Stop what you started when you're done.
+Several agents share the user's machine. Stop what you started when you're done.
 
 ### iOS Simulators
 
