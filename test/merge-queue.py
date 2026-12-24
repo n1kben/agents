@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs bin/merge-queue and its hook in throwaway repositories, with a stand-in for heavy."""
+"""Runs bin/merge-queue and its hook in throwaway repositories."""
 import os
 import re
 import shutil
@@ -19,6 +19,7 @@ CHECK = """#!/bin/sh
 echo "start $(ls | tr '\\n' ' ')" >> $EVENTS
 echo $$ > $EVENTS.pid
 sleep ${CHECK_TIME:-0.3}
+while [ -e $EVENTS.hold ]; do sleep 0.05; done
 echo end >> $EVENTS
 if [ -e bad ]; then echo "bad is here"; exit 1; fi
 if [ -e half ] && [ -e other ]; then echo "half and other don't go together"; exit 1; fi
@@ -31,12 +32,10 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.home = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
-        os.makedirs(f"{self.home}/bin")
         os.makedirs(f"{self.home}/.githooks")
-        self.file(f"{self.home}/bin/heavy", '#!/bin/sh\n[ "$1" = --pre-merge ] && shift\nexec "$@"\n')
         self.file(f"{self.home}/.gitconfig", "[user]\nname = t\nemail = t@example.com\n[core]\nhooksPath = ~/.githooks\n")
         os.symlink(f"{ROOT}/hooks/reference-transaction", f"{self.home}/.githooks/reference-transaction")
-        self.env = {"HOME": self.home, "PATH": f"{self.home}/bin:{self.git_folder}:/usr/bin:/bin", "EVENTS": f"{self.home}/events",
+        self.env = {"HOME": self.home, "PATH": f"{self.git_folder}:/usr/bin:/bin", "EVENTS": f"{self.home}/events",
                     "MERGE_QUEUE_STATE_DIR": f"{self.home}/state"}
         self.main = f"{self.home}/repo"
         self.git("init", "-q", "-b", "main", self.main, cwd=self.home)
@@ -85,7 +84,7 @@ class Case(unittest.TestCase):
         return process
 
     def until(self, condition):
-        for _ in range(100):
+        for _ in range(1200):  # A minute: the machine may be busy.
             if condition():
                 return
             time.sleep(0.05)
@@ -103,15 +102,23 @@ class Case(unittest.TestCase):
         line = f"{self.main}/.git/merge-queue/line"
         self.until(lambda: len([name for name in os.listdir(line) if re.fullmatch(r"\d+-\d+", name)]) == count)
 
+    def hold(self):
+        """Checks don't finish until this is called back, however slow the machine is."""
+        hold = f"{self.home}/events.hold"
+        open(hold, "w").close()
+        return lambda: os.remove(hold)
+
     def together(self, *names):
         """The first is being checked when the rest join, one after the other, so they form one group."""
         self.branch("first")
-        first = self.start("first", CHECK_TIME="1.5")
+        release = self.hold()
+        first = self.start("first")
         self.until(lambda: "start" in self.events())
         rest = []
         for name in names:
             rest.append(self.start(name))
             self.in_line(len(rest) + 1)
+        release()
         return [(process.communicate()[0], process.returncode) for process in [first, *rest]]
 
     def merged(self):
@@ -193,11 +200,14 @@ class Queue(Case):
         self.branch("a")
         self.branch("b")
         self.branch("first")
-        first = self.start("first", CHECK_TIME="1")
+        release = self.hold()
+        first = self.start("first")
         self.until(lambda: "start" in self.events())
-        a = self.start("a", CHECK_TIME="2")
+        a = self.start("a", CHECK_TIME="5")
         self.in_line(2)
         b = self.start("b")
+        self.in_line(3)
+        release()
         self.until(lambda: self.events().count("start") == 2)
         b.kill()
         self.assertEqual(first.wait(), 0)
