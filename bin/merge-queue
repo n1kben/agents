@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""Merge this branch into main, in turn with everyone else who wants to.
+
+  merge-queue "what changes for the user"
+
+Run it in the branch's worktree with everything committed, in the background and
+without `heavy`. It waits as long as it takes, then says whether the branch merged.
+
+Everyone waiting when the queue gets free is tested as one group: each branch is
+rebased on top of the ones ahead of it, and the result is checked once. If that
+passes, exactly that code becomes main. If it fails, the group is split until the
+branch that breaks it is found; only that one leaves the queue. A branch that
+conflicts with main leaves too. One that conflicts with a branch ahead of it waits
+for the next group.
+
+There is one queue per repository, shared by its worktrees. It works in a worktree
+of its own, so yours is free while you wait. It keeps no process running: whoever
+is waiting does the work, and if they are stopped, the next one starts over.
+
+A repository says what to check in a committed .merge-queue file, in git's config
+format. Without one, branches are rebased and merged, and nothing is checked.
+
+  [merge-queue]
+      check = npm ci && npm run check   # run at the repository's root
+      push = true                       # keep main level with origin's
+
+With that file on main, a git hook (hooks/reference-transaction) stops every other
+change to main, apart from pulling what origin already has.
+"""
+import fcntl
+import glob
+import hashlib
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+POLL = 1
+KEEP_LOGS = 20
+
+
+class Restart(Exception):
+    """The group or main changed: what was built or tested no longer holds."""
+
+
+def say(text):
+    print(f"merge-queue: {text}", flush=True)
+
+
+def run(*args, cwd=None, env=None):
+    return subprocess.run(args, cwd=cwd, env={**os.environ, **(env or {})}, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, errors="replace")
+
+
+def git(*args, cwd=None):
+    done = run("git", *args, cwd=cwd)
+    if done.returncode:
+        raise RuntimeError(f"git {' '.join(args)} failed:\n{done.stdout.strip()}")
+    return done.stdout.strip()
+
+
+def works(*args, cwd=None):
+    return run("git", *args, cwd=cwd).returncode == 0
+
+
+def write(path, value):
+    """Write then rename, so nobody reads half a file."""
+    temporary = f"{path}.{os.getpid()}.tmp"
+    with open(temporary, "w") as file:
+        json.dump(value, file)
+    os.replace(temporary, path)
+
+
+def read(path, default=None):
+    try:
+        with open(path) as file:
+            return json.load(file)
+    except (FileNotFoundError, ValueError):
+        return default
+
+
+def locked(path):
+    """Someone holds this file's lock. The system drops it when they die, however they die."""
+    try:
+        with open(path) as file:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return False
+    except BlockingIOError:
+        return True
+    except FileNotFoundError:
+        return False
+
+
+class Queue:
+    def __init__(self):
+        self.common = os.path.realpath(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
+        self.main = "main" if works("rev-parse", "-q", "--verify", "refs/heads/main") else "master"
+        self.ref = f"refs/heads/{self.main}"
+        self.home = os.path.join(self.common, "merge-queue")
+        self.line = os.path.join(self.home, "line")
+        self.logs = os.path.join(self.home, "logs")
+        self.suspects = os.path.join(self.home, "suspects")
+        self.now = os.path.join(self.home, "now")
+        self.checking = os.path.join(self.home, "checking")
+        name = os.path.basename(os.path.dirname(self.common) if self.common.endswith("/.git") else self.common)
+        state = os.environ.get("MERGE_QUEUE_STATE_DIR") or os.path.expanduser("~/.local/state/merge-queue")
+        self.tree = os.path.join(state, f"{name}-{hashlib.sha1(self.common.encode()).hexdigest()[:8]}")
+        for folder in (self.line, self.logs, state):
+            os.makedirs(folder, exist_ok=True)
+
+    # The line
+
+    def join(self, entry):
+        """Our place in line: a file we keep locked for as long as we live."""
+        path = os.path.join(self.line, f"{time.time_ns()}-{os.getpid()}")
+        with open(f"{path}.tmp", "w") as file:
+            json.dump(entry, file)
+        self.place = open(f"{path}.tmp")
+        fcntl.flock(self.place, fcntl.LOCK_EX)
+        os.rename(f"{path}.tmp", path)
+        return path
+
+    def waiting(self):
+        """Everyone in line who is still there and has no answer yet, first come first."""
+        entries = []
+        for path in sorted(glob.glob(os.path.join(self.line, "*"))):
+            if path.endswith((".tmp", ".answer")):
+                continue
+            if not locked(path):
+                for leftover in (path, f"{path}.answer"):
+                    if os.path.exists(leftover):
+                        os.remove(leftover)
+            elif not os.path.exists(f"{path}.answer"):
+                entries.append({**read(path), "path": path})
+        return entries
+
+    def answer(self, entry, **result):
+        write(f"{entry['path']}.answer", result)
+
+    # One group
+
+    def lead(self, mine):
+        """Merge groups until our own branch has its answer."""
+        self.stop_leftover_check()
+        while not os.path.exists(f"{mine}.answer"):
+            try:
+                self.round()
+            except Restart as reason:
+                say(f"starting this group over: {reason}")
+
+    def round(self):
+        waiting = self.waiting()
+        failed = read(self.suspects, [])
+        suspects = [entry for entry in waiting if entry["path"] in failed]
+        candidates = suspects[:max(1, len(suspects) // 2)] if suspects else waiting
+        base = self.level_with_origin(candidates)
+        if not base:
+            return
+        self.clean_tree(base)
+        tip, group = self.stack(base, candidates)
+        if not group:
+            return
+        names = ", ".join(entry["branch"] for entry in group)
+        check = self.setting(tip, "check")
+        if check:
+            write(self.now, f"testing {names}")
+            say(f"testing {names}")
+            log = os.path.join(self.logs, f"{time.strftime('%Y-%m-%d-%H%M%S')}-{tip[:9]}.log")
+            if not self.passes(check, log, group):
+                if len(group) == 1:
+                    write(self.suspects, [])
+                    self.answer(group[0], ok=False, why="the checks failed", log=log)
+                else:
+                    say("the group failed: splitting it to find out why")
+                    write(self.suspects, [entry["path"] for entry in group])
+                return
+        self.move_main(base, tip, group)
+        write(self.suspects, [path for path in failed if path not in [entry["path"] for entry in group]])
+        for entry in group:
+            self.answer(entry, ok=True, merge=entry["merge"], rebased=entry["rebased"], checked=bool(check),
+                        pushed=self.pushes(tip), others=[other["branch"] for other in group if other is not entry])
+
+    def setting(self, commit, name):
+        """From .merge-queue as it is in that commit, so a branch can change how it's checked."""
+        done = run("git", "config", "--blob", f"{commit}:.merge-queue", f"merge-queue.{name}", cwd=self.common)
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    def pushes(self, commit):
+        return self.setting(commit, "push") == "true"
+
+    def level_with_origin(self, candidates):
+        """The commit to build on: main, first brought up to origin's if it's pushed there."""
+        base = git("rev-parse", self.ref)
+        if not self.pushes(base):
+            return base
+        remote = f"refs/remotes/origin/{self.main}"
+        fetched = run("git", "fetch", "-q", "origin", f"+{self.ref}:{remote}", cwd=self.common)
+        if fetched.returncode:
+            why = f"couldn't fetch {self.main} from origin:\n{fetched.stdout.strip()}"
+        elif works("merge-base", "--is-ancestor", remote, base, cwd=self.common):
+            return base
+        elif not works("merge-base", "--is-ancestor", base, remote, cwd=self.common):
+            why = f"{self.main} and origin's {self.main} have gone different ways: that has to be sorted out by hand"
+        else:
+            target = git("rev-parse", remote, cwd=self.common)
+            why = self.forward(base, target)
+            if not why:
+                return target
+        for entry in candidates:
+            self.answer(entry, ok=False, why=why)
+        return None
+
+    def clean_tree(self, base):
+        """The queue's own worktree, at main, whatever state it was left in. Ignored files stay: they're the build cache."""
+        if not (os.path.isdir(self.tree) and works("rev-parse", "--verify", "HEAD", cwd=self.tree)):
+            shutil.rmtree(self.tree, ignore_errors=True)
+            run("git", "worktree", "prune", cwd=self.common)
+            git("worktree", "add", "-q", "--detach", "--force", self.tree, base, cwd=self.common)
+        lock = os.path.join(git("rev-parse", "--absolute-git-dir", cwd=self.tree), "index.lock")
+        if os.path.exists(lock):  # Only the queue works here, and it's ours now, so its owner is dead.
+            os.remove(lock)
+        for command in ("rebase", "merge"):
+            works(command, "--abort", cwd=self.tree)
+        git("checkout", "-q", "--detach", "--force", base, cwd=self.tree)
+        git("clean", "-qfd", cwd=self.tree)
+        include = os.path.join(os.path.dirname(os.path.realpath(__file__)), "worktreeinclude")
+        if os.path.exists(include):
+            run(include, self.tree)
+
+    def stack(self, base, candidates):
+        """Each branch rebased on the ones ahead of it, with a merge commit of its own, as if merged one at a time."""
+        tip, group = base, []
+        for entry in candidates:
+            git("checkout", "-q", "--detach", entry["sha"], cwd=self.tree)
+            rebase = run("git", "-c", "rebase.updateRefs=false", "-c", "rebase.autoStash=false", "rebase", "-q", tip,
+                         cwd=self.tree, env={"GIT_EDITOR": "true"})
+            if rebase.returncode:
+                files = git("diff", "--name-only", "--diff-filter=U", cwd=self.tree).split("\n")
+                works("rebase", "--abort", cwd=self.tree)
+                git("checkout", "-q", "--detach", "--force", tip, cwd=self.tree)
+                if not group:
+                    detail = ", ".join(filter(None, files)) or rebase.stdout.strip()
+                    self.answer(entry, ok=False, why=f"it conflicts with {self.main}: {detail}\n"
+                                                     f"Rebase on {self.main}, sort that out, and queue again.")
+                continue
+            rebased = git("rev-parse", "HEAD", cwd=self.tree)
+            git("checkout", "-q", "--detach", tip, cwd=self.tree)
+            if rebased == tip:
+                if not group:
+                    self.answer(entry, ok=False, why=f"{self.main} already has everything on it")
+                continue
+            if self.in_the_way(tip, rebased):
+                self.answer(entry, ok=False, why=self.in_the_way(tip, rebased))
+                continue
+            git("merge", "-q", "--no-ff", rebased, "-m", f"Merge branch '{entry['branch']}': {entry['message']}", cwd=self.tree)
+            tip = git("rev-parse", "HEAD", cwd=self.tree)
+            group.append({**entry, "rebased": rebased, "merge": tip})
+        return tip, group
+
+    def passes(self, check, log, group):
+        for old in sorted(glob.glob(os.path.join(self.logs, "*.log")))[:-KEEP_LOGS]:
+            os.remove(old)
+        with open(log, "w") as output:
+            # A session of its own, so that stopping it stops everything it started.
+            process = subprocess.Popen(["heavy", "--pre-merge", "sh", "-c", check], cwd=self.tree, stdin=subprocess.DEVNULL,
+                                       stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            write(self.checking, {"pid": process.pid, "started": started(process.pid)})
+            while process.poll() is None:
+                time.sleep(POLL)
+                gone = [entry["branch"] for entry in group if not locked(entry["path"])]
+                if gone:
+                    raise Restart(f"{', '.join(gone)} left the queue")
+            return process.returncode == 0
+        finally:
+            if process.poll() is None:
+                stop(process.pid)
+                process.wait()
+            os.remove(self.checking)
+
+    def stop_leftover_check(self):
+        """A check whose leader was killed outright still runs in the queue's worktree."""
+        left = read(self.checking)
+        if left and left["started"] and started(left["pid"]) == left["started"]:
+            stop(left["pid"])
+
+    # Main
+
+    def checkout(self):
+        """The folder that has main checked out, if any."""
+        folder = None
+        for line in git("worktree", "list", "--porcelain", cwd=self.common).split("\n"):
+            if line.startswith("worktree "):
+                folder = line[len("worktree "):]
+            elif line == f"branch {self.ref}":
+                return folder
+        return None
+
+    def in_the_way(self, old, new):
+        """Why main's folder can't take these changes: someone has uncommitted edits to the same files."""
+        folder = self.checkout()
+        if not folder:
+            return None
+        changed = set(git("diff", "--no-renames", "--name-only", "-z", old, new, cwd=folder).split("\0"))
+        status = git("status", "--porcelain", "--no-renames", "-z", "--untracked-files=all", cwd=folder)
+        # git() strips the output, so the first line may have lost its leading space.
+        edited = {line.lstrip().split(" ", 1)[1].lstrip() for line in status.split("\0") if line.strip()}
+        both = sorted(changed & edited - {""})
+        return f"{folder} has uncommitted changes to the same files: {', '.join(both)}" if both else None
+
+    def forward(self, old, new):
+        """Move main ahead, with its folder if it has one. Returns why not, if it couldn't."""
+        folder = self.checkout()
+        if folder:
+            done = run("git", "merge", "-q", "--ff-only", new, cwd=folder, env={"MERGE_QUEUE": "1"})
+        else:
+            done = run("git", "update-ref", self.ref, new, old, cwd=self.common, env={"MERGE_QUEUE": "1"})
+        # A hook that runs after the merge can fail without undoing it.
+        if git("rev-parse", self.ref, cwd=self.common) == new:
+            return None
+        return f"couldn't move {self.main}:\n{done.stdout.strip()}"
+
+    def move_main(self, base, tip, group):
+        """Exactly what was tested becomes main, and only if main is still what it was tested on."""
+        gone = [entry["branch"] for entry in group if not locked(entry["path"])]
+        if gone:
+            raise Restart(f"{', '.join(gone)} left the queue")
+        if git("rev-parse", self.ref, cwd=self.common) != base:
+            raise Restart(f"{self.main} moved")
+        why = self.in_the_way(base, tip)
+        if not why and self.pushes(tip):
+            # Origin first: it refuses if someone else pushed, and then nothing has changed here either.
+            pushed = run("git", "push", "-q", "origin", f"{tip}:{self.ref}", cwd=self.tree)
+            if pushed.returncode:
+                remote = f"refs/remotes/origin/{self.main}"
+                if works("fetch", "-q", "origin", f"+{self.ref}:{remote}", cwd=self.common) and \
+                        not works("merge-base", "--is-ancestor", remote, base, cwd=self.common):
+                    raise Restart(f"origin's {self.main} moved")
+                why = f"couldn't push:\n{pushed.stdout.strip()}"
+        if not why:
+            why = self.forward(base, tip)
+            if why and self.pushes(tip):
+                why += f"\nIt is pushed though, so origin's {self.main} has it."
+        if why:
+            for entry in group:
+                self.answer(entry, ok=False, why=why)
+            raise Restart("main couldn't be moved")
+
+
+def started(pid):
+    """When a process started, to tell it from a later one with the same number."""
+    return run("ps", "-o", "lstart=", "-p", str(pid)).stdout.strip()
+
+
+def stop(session):
+    for how in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(session, how)
+            for _ in range(50):
+                time.sleep(0.1)
+                os.killpg(session, 0)
+        except (ProcessLookupError, PermissionError):  # macOS says "not permitted" once only a zombie is left.
+            return
+
+
+def wait_for_answer(queue, mine):
+    turn = open(os.path.join(queue.home, "turn"), "a")
+    said = None
+    while True:
+        answer = read(f"{mine}.answer")
+        if answer:
+            return answer
+        try:
+            fcntl.flock(turn, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            status = read(queue.now) or "getting ready"
+            if status != said:
+                say(f"in line. Now: {status}")
+                said = status
+            time.sleep(POLL)
+            continue
+        try:
+            queue.lead(mine)
+        finally:
+            if os.path.exists(queue.now):
+                os.remove(queue.now)
+            fcntl.flock(turn, fcntl.LOCK_UN)
+
+
+def main():
+    arguments = sys.argv[1:]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if len(arguments) != 1 or not arguments[0].strip() or arguments[0].startswith("-"):
+        print('usage: merge-queue "what changes for the user"', file=sys.stderr)
+        return 2
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
+
+    root = git("rev-parse", "--show-toplevel")
+    os.chdir(root)
+    queue = Queue()
+    branch = run("git", "symbolic-ref", "-q", "--short", "HEAD").stdout.strip()
+    if not branch or branch == queue.main:
+        say(f"run this on the branch to merge, not on {branch or 'a loose commit'}")
+        return 2
+    if git("status", "--porcelain"):
+        say("commit your changes first, or remove what doesn't belong")
+        return 2
+    sha = git("rev-parse", "HEAD")
+    if works("merge-base", "--is-ancestor", sha, queue.ref):
+        say(f"nothing to merge: {queue.main} already has everything on {branch}")
+        return 1
+
+    mine = queue.join({"branch": branch, "sha": sha, "message": arguments[0].strip()})
+    try:
+        answer = wait_for_answer(queue, mine)
+    finally:
+        for path in (mine, f"{mine}.answer"):
+            if os.path.exists(path):
+                os.remove(path)
+
+    if not answer["ok"]:
+        say(f"NOT merged, {answer['why']}")
+        if answer.get("log"):
+            with open(answer["log"], errors="replace") as log:
+                print("".join(log.readlines()[-40:]).rstrip())
+            say(f"all of it: {answer['log']}")
+        return 1
+
+    # The branch follows what was merged, unless it has moved on meanwhile.
+    if git("rev-parse", "HEAD") == sha and works("symbolic-ref", "-q", "HEAD"):
+        if not works("reset", "-q", "--keep", answer["rebased"]):
+            say("your files have changed, so your branch still has its old commits")
+    else:
+        say(f"your branch has moved on since: only what it had at {sha[:9]} is merged")
+    group = f", together with {', '.join(answer['others'])}" if answer["others"] else ""
+    say(f"merged {branch} into {queue.main} as {answer['merge'][:9]}{group}")
+    if not answer["checked"]:
+        say("nothing was checked: this repository has no check in .merge-queue")
+    if answer["pushed"]:
+        say("pushed")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except RuntimeError as error:
+        say(str(error))
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)

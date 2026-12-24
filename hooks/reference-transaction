@@ -1,0 +1,22 @@
+#!/bin/sh
+# Stops every change to the local main (or master) except merge-queue's, in repositories with a .merge-queue file on it.
+# Moving ahead to what origin already has is fine too, so `git pull` works. `make install` links this into ~/.githooks.
+#
+# To get past it once: MERGE_QUEUE=1 git <command>
+[ "${1:-}" = prepared ] && [ -z "${MERGE_QUEUE:-}" ] || exit 0
+while read -r _ new ref; do
+	case $ref in refs/heads/main | refs/heads/master) ;; *) continue ;; esac
+	# Git's own cleanup rewrites main where it is: the same commit, then all zeros to drop the old copy.
+	case $new in *[!0]*) ;; *) continue ;; esac
+	old=$(git rev-parse -q --verify "$ref") || continue
+	[ "$new" != "$old" ] || continue
+	# A bare repository is where others push to: it's the origin, not someone's local main.
+	[ "$(git rev-parse --is-bare-repository)" = false ] || continue
+	git cat-file -e "$old:.merge-queue" 2>/dev/null || continue
+	if git merge-base --is-ancestor "$old" "$new" &&
+		git merge-base --is-ancestor "$new" "refs/remotes/origin/${ref#refs/heads/}" 2>/dev/null; then continue; fi
+	echo "${ref#refs/heads/} only moves through the merge queue. On your branch, run: merge-queue \"<what changes>\"" >&2
+	echo "If you ran git merge, undo what it left here with: git merge --abort" >&2
+	exit 1
+done
+exit 0
