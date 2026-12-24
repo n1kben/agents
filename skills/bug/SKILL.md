@@ -18,7 +18,7 @@ Throughout, check the credible sources below. Report what you did and found at e
 
 ## 1. Triage
 
-Is it intended behavior, a duplicate, already fixed or in progress? If so, stop and tell the user.
+Is it intended behavior, a duplicate, already fixed or in progress (unmerged branches, other threads)? If so, stop and tell the user.
 
 ## 2. Reproduce
 
