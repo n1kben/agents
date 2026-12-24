@@ -18,7 +18,7 @@ Base what you say on what you actually read or ran, and say what you didn't chec
 
 ## Demo
 
-While the user is trying something out, get them something to look at as fast as you can: a build, a screenshot or a video. Leave tests and reviews until they say it feels right.
+While the user is trying something out, get them something to look at as fast as you can: a build, a screenshot or a video. Leave tests and reviews until they say it feels right. Then test only what you changed: `merge-queue` runs the full checks.
 
 When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshots, then text.
 
