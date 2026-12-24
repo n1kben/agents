@@ -1,0 +1,3 @@
+[merge-queue]
+	check = make test
+	push = true
