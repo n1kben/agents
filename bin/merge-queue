@@ -18,11 +18,15 @@ of its own, so yours is free while you wait. It keeps no process running: whoeve
 is waiting does the work, and if they are stopped, the next one starts over.
 
 A repository says what to check in a committed .merge-queue file, in git's config
-format. Without one, branches are rebased and merged, and nothing is checked.
+format:
 
   [merge-queue]
       check = npm ci && npm run check   # run at the repository's root
       push = true                       # keep main level with origin's
+
+Without a check, nothing is merged, unless the user is fine with that:
+
+  merge-queue --unchecked "what changes for the user"
 
 With that file on main, a git hook (hooks/reference-transaction) stops every other
 change to main, apart from pulling what origin already has.
@@ -40,6 +44,11 @@ import time
 
 POLL = 1
 KEEP_LOGS = 20
+
+
+NO_CHECK = """this repository doesn't say what to check.
+Add a .merge-queue file with a check to your branch, as `merge-queue --help` shows, and queue again.
+To merge without any checks, ask the user first, then use --unchecked."""
 
 
 class Restart(Exception):
@@ -165,6 +174,13 @@ class Queue:
             return
         names = ", ".join(entry["branch"] for entry in group)
         check = self.setting(tip, "check")
+        if not check:
+            # The whole group, or none of it: without the ones that need a check, the rest is another group.
+            refused = [entry for entry in group if not entry.get("unchecked")]
+            for entry in refused:
+                self.answer(entry, ok=False, why=NO_CHECK)
+            if refused:
+                return
         if check:
             write(self.now, f"testing {names}")
             say(f"testing {names}")
@@ -395,8 +411,11 @@ def main():
     if arguments in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
+    unchecked = "--unchecked" in arguments
+    if unchecked:
+        arguments.remove("--unchecked")
     if len(arguments) != 1 or not arguments[0].strip() or arguments[0].startswith("-"):
-        print('usage: merge-queue "what changes for the user"', file=sys.stderr)
+        print('usage: merge-queue [--unchecked] "what changes for the user"', file=sys.stderr)
         return 2
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
@@ -416,7 +435,7 @@ def main():
         say(f"nothing to merge: {queue.main} already has everything on {branch}")
         return 1
 
-    mine = queue.join({"branch": branch, "sha": sha, "message": arguments[0].strip()})
+    mine = queue.join({"branch": branch, "sha": sha, "message": arguments[0].strip(), "unchecked": unchecked})
     try:
         answer = wait_for_answer(queue, mine)
     finally:
