@@ -74,8 +74,8 @@ class Case(unittest.TestCase):
         self.git("add", ".", cwd=folder)
         self.git("commit", "-qm", f"add {file}", cwd=folder)
 
-    def queue(self, name, **env):
-        return self.shell(f"{ROOT}/bin/merge-queue", f"{name} works", cwd=f"{self.home}/{name}", **env)
+    def queue(self, name, *options, **env):
+        return self.shell(f"{ROOT}/bin/merge-queue", *options, f"{name} works", cwd=f"{self.home}/{name}", **env)
 
     def start(self, name, **env):
         process = subprocess.Popen([f"{ROOT}/bin/merge-queue", f"{name} works"], cwd=f"{self.home}/{name}", env={**self.env, **env},
@@ -241,9 +241,22 @@ class Queue(Case):
 
     def test_without_a_check(self):
         self.branch("a")
+        before = self.git("rev-parse", "main")
         done = self.queue("a")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("NOT merged, this repository doesn't say what to check", done.stdout)
+        self.assertEqual(self.git("rev-parse", "main"), before)
+        done = self.queue("a", "--unchecked")
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn("nothing was checked", done.stdout)
+        self.assertEqual(self.merged(), ["a"])
+
+    def test_unchecked_still_runs_the_check_there_is(self):
+        self.configure()
+        self.branch("a", file="bad")
+        done = self.queue("a", "--unchecked")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("bad is here", done.stdout)
 
     def test_a_branch_can_add_the_check(self):
         folder = self.branch("a")

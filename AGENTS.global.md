@@ -22,6 +22,8 @@ While the user is trying something out, get them something to look at as fast as
 
 When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshots, then text.
 
+Write on the video what's happening ("Tapped the title", "Frozen"), so it makes sense without your message.
+
 ## Environment
 
 Never take focus or open windows on the user's machine. Run everything in the background or headless.
