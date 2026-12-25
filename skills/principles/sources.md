@@ -1,0 +1,44 @@
+# Sources
+
+- Martin Fowler: *Refactoring* (2nd ed.) and the bliki (Flag Argument, Split Phase, Parallel Change, Command-Query Separation)
+- John Ousterhout: *A Philosophy of Software Design*
+- Alexis King: "Parse, don't validate"
+- Yaron Minsky: "Make illegal states unrepresentable"
+- Robert Harper: "Boolean blindness"
+- matklad: "Push ifs up and fors down"
+- Gary Bernhardt: "Functional Core, Imperative Shell"
+- Mark Seemann: "Impureim sandwich"
+- Rich Hickey: "The Value of Values"
+- Scott Wlaschin: Railway Oriented Programming
+- Kris Jenkins: "What Is Functional Programming?"
+- Miško Hevery: "Singletons are Pathological Liars"
+- John Carmack: "On Inlined Code", "Functional Programming in C++"
+- George Candea and Armando Fox: "Crash-Only Software"
+- Sandi Metz: "The Wrong Abstraction"
+- Meilir Page-Jones and Jim Weirich: connascence
+- Jim Shore: "Fail Fast"
+- TigerBeetle: TigerStyle
+- Edsger Dijkstra: "Why numbering should start at zero"
+- Sean Goedecke: "Your code should be more flexible than your domain model" (https://www.seangoedecke.com/invalid-states/)
+- Florian Weimer: "A Hole in Ada Type Safety" (https://www.enyo.de/fw/notes/ada-type-safety.html)
+- Niko Matsakis: "Observational equivalence and unsafe code" (https://smallcultfollowing.com/babysteps/blog/2016/10/02/observational-equivalence-and-unsafe-code/)
+- Jack O'Connor: duct gotchas (https://github.com/oconnor663/duct.py/blob/0764961a8c799873a9375d4100ae9ddbee624594/gotchas.md)
+- Spencer Baugh: "The Unix process API is unreliable and unsafe" (https://catern.com/process.html)
+- VS Code: "Text Buffer Reimplementation" (https://code.visualstudio.com/blogs/2018/03/23/text-buffer-reimplementation)
+- Evan Martin: "Interfaces belong with users" (https://neugierig.org/software/blog/2019/11/interface-pattern.html)
+- Neil Brown: "Linux kernel design patterns: the midlayer mistake" (https://lwn.net/Articles/336262/)
+- Ted Kaminski: "The one ring problem: abstraction and power" (https://www.tedinski.com/2018/01/30/the-one-ring-problem-abstraction-and-power.html)
+- Cal Paterson: "Against database teardown" (https://calpaterson.com/against-database-teardown.html)
+- OWASP Top 10 and OWASP API Security Top 10
+- Martin Thompson: Single Writer Principle
+- Martin Fowler: "Parallel Change", "Tolerant Reader"
+- Chris Richardson: Transactional Outbox pattern
+- Michael Nygard: *Release It!* (circuit breakers, bulkheads)
+- Google SRE book (deadlines, retry budgets, load shedding, SLO alerting)
+- RFC 9457: Problem Details for HTTP APIs
+- Kenton Varda (kentonv): HN comment on why protobuf dropped `required` (https://news.ycombinator.com/item?id=18190005)
+- Kris Jenkins: "How Elm Slays a UI Antipattern" (RemoteData)
+- React docs: "You Might Not Need an Effect", "Lifting State Up", "Synchronizing with Effects"
+- TanStack Query / SWR documentation (query keys, deduplication)
+- OWASP: XSS prevention cheat sheet
+- WAI-ARIA Authoring Practices
