@@ -32,11 +32,9 @@ Several agents share the user's machine. Stop what you started when you're done.
 
 ### iOS Simulators
 
+- Lease one from Simlock: `simlock lease --platform ios --device "iPhone 16e"`, in the background. `simlock instructions` says how to build for it and drive it. Never create, boot, shut down or delete simulators yourself.
+- Simlock runs one at a time and keeps it warm, so you may wait in its line. Release your lease as soon as you're done, even if the task failed or was abandoned.
 - Only iPhone 16e on the latest iOS runtime. Never install others.
-- Create your own, named `agent:<absolute path of your working directory>`, and use it by UDID.
-- Only touch simulators with your own name. Never shut down or delete anyone else's.
-- Delete yours when done, even if the task failed or was abandoned.
-- `sim-reaper` shuts yours down after 10 idle minutes and deletes it once your working directory is gone. If it was shut down, boot it again.
 
 ### Node
 
