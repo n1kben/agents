@@ -1,5 +1,0 @@
-interface:
-  display_name: "Changelog"
-  short_description: "Write a product changelog update"
-policy:
-  allow_implicit_invocation: false
