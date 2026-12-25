@@ -1,5 +1,0 @@
-interface:
-  display_name: "Encode lessons"
-  short_description: "Turn repeated mistakes into checks that fail"
-policy:
-  allow_implicit_invocation: false

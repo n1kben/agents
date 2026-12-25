@@ -1,5 +1,5 @@
 interface:
   display_name: "Improve codebase"
-  short_description: "Find hotspots, then break them down and redesign them"
+  short_description: "Find where the codebase keeps hurting and suggest redesigns"
 policy:
   allow_implicit_invocation: false
