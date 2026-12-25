@@ -32,7 +32,9 @@ Several agents share the user's machine. Stop what you started when you're done.
 
 ### iOS Simulators
 
-- Lease one from Simlock: `simlock lease --platform ios --device "iPhone 16e"`, in the background. `simlock instructions` says how to build for it and drive it. Never create, boot, shut down or delete simulators yourself.
+- Every simulator comes from Simlock. Never create, boot, shut down or delete simulators yourself.
+- To look at or drive one, use T3's device tools and pick the Simlock host, never Local simulators.
+- For builds and tests from the shell, lease one: `simlock lease --platform ios --device "iPhone 16e"`, in the background. `simlock instructions` says how to build for it.
 - Simlock runs one at a time and keeps it warm, so you may wait in its line. Release your lease as soon as you're done, even if the task failed or was abandoned.
 - Only iPhone 16e on the latest iOS runtime. Never install others.
 
