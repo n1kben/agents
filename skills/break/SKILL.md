@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Break this the way real use does.
 
-First, read the code for what it assumes, and plan how real use breaks each assumption. Plan from the categories in [ui.md](ui.md) for a UI and [api.md](api.md) for an API, and from the Breaks and Probe of each class in [bug-classes](../bug-classes/SKILL.md).
+First, read the code for what it assumes, and plan how real use breaks each assumption. Plan from the categories in [ui.md](ui.md) for a UI and [api.md](api.md) for an API, and from the Breaks and Probe of each class in [principles](../principles/SKILL.md).
 
 Write the plan as a table of what you'll try. Try each row for real, the way real users and clients under real conditions would. When something breaks or surprises you, explore its category and try to find more. If a row needs something you don't have, set it up instead of skipping the row.
 

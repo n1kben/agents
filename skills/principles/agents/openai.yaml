@@ -1,0 +1,5 @@
+interface:
+  display_name: "Principles"
+  short_description: "Engineering principles and the bug classes they prevent, by quality attribute"
+policy:
+  allow_implicit_invocation: false

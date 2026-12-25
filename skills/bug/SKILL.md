@@ -33,7 +33,7 @@ Where did it first go wrong, and why?
 
 - If it was fixed before and came back, learn why that fix didn't hold.
 - Form competing hypotheses, and confirm with runtime evidence before you fix it.
-- If you run out of ideas, match the symptom against the Breaks in [bug-classes](../bug-classes/SKILL.md).
+- If you run out of ideas, match the symptom against the Breaks in [principles](../principles/SKILL.md).
 
 ## 4. Fix
 

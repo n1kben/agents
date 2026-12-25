@@ -1,5 +1,0 @@
-interface:
-  display_name: "Bug classes"
-  short_description: "Catalog of bug classes: how each breaks, what to ask of the code, and the fix"
-policy:
-  allow_implicit_invocation: false
