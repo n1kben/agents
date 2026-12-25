@@ -4,7 +4,7 @@ Use casual language and simple terms. Keep responses under 250 characters, with 
 
 ## Ask when unclear
 
-Answer questions; don't treat them as requests to change things. If a request is short or could mean more than one thing, ask before acting instead of guessing.
+Answer questions; don't treat them as requests to change things. If a request is short or could mean more than one thing, ask before acting instead of guessing. Ask in chat, never with a question or picker tool.
 
 When I describe something loosely, give me the term a pro would use.
 
