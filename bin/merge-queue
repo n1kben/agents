@@ -23,6 +23,11 @@ format:
   [merge-queue]
       check = npm ci && npm run check   # run at the repository's root
       push = true                       # keep main level with origin's
+      precheck = make lint              # optional, a quick check before joining
+
+Before joining, it stops a branch that conflicts with main. With a precheck, it also
+rebases the branch on main and runs the precheck in your worktree, so what main
+changed meanwhile fails in minutes, not after waiting for a turn.
 
 Without a check, nothing is merged, unless the user is fine with that:
 
@@ -382,6 +387,32 @@ def stop(session):
             return
 
 
+def before_joining(queue):
+    """What would fail in line that we can find out now, so nobody waits for their turn only to hear it."""
+    merged = run("git", "merge-tree", "--write-tree", "--name-only", "--no-messages", queue.ref, "HEAD")
+    if merged.returncode:
+        files = ", ".join(merged.stdout.strip().split("\n")[1:])
+        return f"it conflicts with {queue.main}: {files}\nRebase on {queue.main}, sort that out, and queue again."
+    precheck = queue.setting(git("rev-parse", "HEAD"), "precheck")  # HEAD alone would be the main checkout's
+    if not precheck:
+        return None
+    # The precheck is about the code as it will be merged, so the branch goes on top of main first.
+    if not works("merge-base", "--is-ancestor", queue.ref, "HEAD"):
+        rebase = run("git", "-c", "rebase.updateRefs=false", "-c", "rebase.autoStash=false", "rebase", "-q", queue.ref,
+                     env={"GIT_EDITOR": "true"})
+        if rebase.returncode:
+            works("rebase", "--abort")
+            return f"it doesn't rebase cleanly on {queue.main}:\n{rebase.stdout.strip()}"
+        say(f"rebased on {queue.main}")
+    say(f"prechecking: {precheck}")
+    done = subprocess.run(["sh", "-c", precheck], stdin=subprocess.DEVNULL)
+    if done.returncode:
+        return "the precheck failed. Fix it and queue again."
+    if git("status", "--porcelain"):
+        return "the precheck changed files: commit them or fix why, and queue again."
+    return None
+
+
 def wait_for_answer(queue, mine):
     turn = open(os.path.join(queue.home, "turn"), "a")
     said = None
@@ -434,6 +465,12 @@ def main():
     if works("merge-base", "--is-ancestor", sha, queue.ref):
         say(f"nothing to merge: {queue.main} already has everything on {branch}")
         return 1
+
+    why = before_joining(queue)
+    if why:
+        say(f"NOT queued, {why}")
+        return 1
+    sha = git("rev-parse", "HEAD")
 
     mine = queue.join({"branch": branch, "sha": sha, "message": arguments[0].strip(), "unchecked": unchecked})
     try:
