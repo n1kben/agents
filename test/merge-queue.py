@@ -74,6 +74,11 @@ class Case(unittest.TestCase):
         self.git("add", ".", cwd=folder)
         self.git("commit", "-qm", f"add {file}", cwd=folder)
 
+    def on_main(self, file, text="x\n"):
+        self.file(f"{self.main}/{file}", text)
+        self.git("add", ".")
+        self.assertEqual(self.shell("git", "commit", "-qm", f"add {file}", MERGE_QUEUE="1").returncode, 0)
+
     def queue(self, name, *options, **env):
         return self.shell(f"{ROOT}/bin/merge-queue", *options, f"{name} works", cwd=f"{self.home}/{name}", **env)
 
@@ -174,6 +179,30 @@ class Queue(Case):
         self.assertIn("it conflicts with main: shared", results[2][0])
         self.assertEqual(self.merged(), ["first", "a", "c"])
         self.assertEqual(self.git("status", "--porcelain", cwd=f"{self.home}/b"), "")
+
+    def test_a_conflict_with_main_is_caught_before_joining(self):
+        self.configure()
+        self.branch("a", file="shared", text="a\n")
+        self.on_main("shared", "main\n")
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("NOT queued, it conflicts with main: shared", done.stdout)
+        self.assertNotIn("start", self.events())
+
+    def test_the_precheck_runs_on_main_before_joining(self):
+        self.configure("check = ./check.sh\nprecheck = test ! -e broken")
+        folder = self.branch("a")
+        self.on_main("broken")  # main changed in a way that breaks the branch
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("rebased on main", done.stdout)
+        self.assertIn("NOT queued, the precheck failed", done.stdout)
+        self.assertNotIn("start", self.events())
+        self.git("rm", "-q", "broken", cwd=folder)
+        self.git("commit", "-qm", "fix", cwd=folder)
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertEqual(self.merged(), ["a"])
 
     def test_someone_who_is_stopped_loses_their_place(self):
         self.configure()
