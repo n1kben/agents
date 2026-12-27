@@ -56,6 +56,7 @@ Try to prove it wrong, and act on what you find:
 - Is it the root cause, or a guess?
 - Is it a fix smell, or more than it needs to be?
 - Do nearby flows still work?
+- Does it hold up against the Probes in [principles](../principles/SKILL.md) for what it touches?
 
 ## 7. Prove it
 
