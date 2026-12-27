@@ -14,3 +14,5 @@ Look back on this session, or the ones the user points you at, and tell the user
 Only report what's worth fixing. Most sessions have nothing.
 
 For each finding, show where it happened and suggest one fix, preferably a check over a rule.
+
+Don't overfit: one slip isn't a pattern. Fix the kind of problem, not this one case, and leave the finding out if the fix wouldn't help in other sessions.
