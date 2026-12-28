@@ -6,6 +6,8 @@
 - Yaron Minsky: "Make illegal states unrepresentable"
 - Robert Harper: "Boolean blindness"
 - matklad: "Push ifs up and fors down"
+- Jane Street: expect tests
+- Simon Eskildsen (sirupsen): napkin-math (https://github.com/sirupsen/napkin-math)
 - Gary Bernhardt: "Functional Core, Imperative Shell"
 - Mark Seemann: "Impureim sandwich"
 - Rich Hickey: "The Value of Values"

@@ -23,6 +23,11 @@ Why: internals can change without breaking tests, and timers make tests flaky.
   - Breaks: a test passes or fails depending on timing or what ran before it.
   - Probe: does this test sleep, or share state with others?
   - Bad → good: `await sleep(500)` → `await job.done`; testing a private helper → testing through the public API.
+- **Hand-written expected values**
+  - Breaks: tests are slow to write, so few get written; an intended change means hand-editing dozens of asserts.
+  - Probe: when the output changes on purpose, who updates the expected value?
+  - Bad → good: `expect(formatInvoice(x)).toBe("…")` typed by hand → `toMatchInlineSnapshot()` filled in by the runner, reviewed as a diff (expect tests).
+  - Unless: the value is a rule you know before running the code, like a price or a status. Write that by hand.
 
 ## Let each test own its data
 

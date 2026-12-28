@@ -2,6 +2,19 @@
 
 Ask: what does this cost per request, render and loop, and what happens at 1000× the data?
 
+## Estimate, then measure
+
+Why: guesses about what's slow are usually wrong, and a rough number shows whether a design can work before you build it.
+
+- **Optimizing by guess**
+  - Breaks: hours spent speeding up code that wasn't the bottleneck; a design that misses its target even when done perfectly.
+  - Probe: what's the napkin number (rows × bytes, calls × latency), and what did the profiler show?
+  - Bad → good: rewriting a loop because it looks slow → profile first; "1M rows × 1KB = 1GB, ~1s to read from SSD" before choosing a full scan per request.
+- **Noisy benchmarks**
+  - Breaks: a 3% win that's only noise, or a real regression hidden by it.
+  - Probe: how many runs, and is the gap bigger than the spread?
+  - Bad → good: one `console.time` → many runs compared (`hyperfine`), or instruction counts.
+
 ## Push ifs up, fors down
 
 Why: the cost of one call times n is the most common slowdown.

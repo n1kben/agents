@@ -18,6 +18,11 @@ Why: every line has to be read, tested and kept working, and what isn't built ne
   - Breaks: the next agent copies the workaround, and it spreads.
   - Probe: is this the cause, or where the symptom showed up?
   - Bad → good: `if (user == null) return` at one call site → `findUser` that can't return null; `setTimeout` around a race → fixed order.
+- **Single-use helpers**
+  - Breaks: readers jump through `handle → prepare → normalize → save`, each called once, to see what happens and what state changes.
+  - Probe: how many callers does this function have?
+  - Bad → good: four one-caller functions → one function that reads top to bottom, with a comment per step (Carmack).
+  - Unless: the name says something the body can't (see Unclear intent), or it's pure and tested alone.
 
 ## Decide later
 
