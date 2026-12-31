@@ -33,6 +33,10 @@ Without a check, nothing is merged, unless the user is fine with that:
 
   merge-queue --unchecked "what changes for the user"
 
+A check can lease a simulator from Simlock. If it fails because Simlock couldn't set
+one up (PROVISION_FAILED, on a line of its own in the check's output), the same group is
+checked once more, without losing its place.
+
 With that file on main, a git hook (hooks/reference-transaction) stops every other
 change to main, apart from pulling what origin already has.
 """
@@ -54,6 +58,9 @@ KEEP_LOGS = 20
 NO_CHECK = """this repository doesn't say what to check.
 Add a .merge-queue file with a check to your branch, as `merge-queue --help` shows, and queue again.
 To merge without any checks, ask the user first, then use --unchecked."""
+
+SIMLOCK_TWICE = """Simlock couldn't set up a simulator twice (PROVISION_FAILED), so nothing was checked.
+Queue again once Simlock works."""
 
 
 class Restart(Exception):
@@ -190,7 +197,22 @@ class Queue:
             write(self.now, f"testing {names}")
             say(f"testing {names}")
             log = os.path.join(self.logs, f"{time.strftime('%Y-%m-%d-%H%M%S')}-{tip[:9]}.log")
-            if not self.passes(check, log, group):
+            passed = self.passes(check, log, group)
+            if not passed and simlock_failed_to_provision(log):
+                # Nothing was checked, so it says nothing about the group: same group, same turn.
+                say("Simlock couldn't set up a simulator (PROVISION_FAILED): checking once more")
+                write(self.now, f"testing {names} again: Simlock couldn't set up a simulator")
+                git("reset", "-q", "--hard", tip, cwd=self.tree)
+                git("clean", "-qfd", cwd=self.tree)
+                log = os.path.join(self.logs, f"{time.strftime('%Y-%m-%d-%H%M%S')}-{tip[:9]}-again.log")
+                passed = self.passes(check, log, group)
+                if not passed and simlock_failed_to_provision(log):
+                    say("Simlock couldn't set up a simulator twice")
+                    write(self.suspects, [path for path in failed if path not in [entry["path"] for entry in group]])
+                    for entry in group:
+                        self.answer(entry, ok=False, why=SIMLOCK_TWICE, log=log)
+                    return
+            if not passed:
                 if len(group) == 1:
                     write(self.suspects, [])
                     self.answer(group[0], ok=False, why="the checks failed", log=log)
@@ -369,6 +391,20 @@ class Queue:
             for entry in group:
                 self.answer(entry, ok=False, why=why)
             raise Restart("main couldn't be moved")
+
+
+def simlock_failed_to_provision(log):
+    """Simlock's exit code 1 is shared with other errors; the code is in the JSON line it writes to stderr."""
+    with open(log, errors="replace") as file:
+        for line in file:
+            if "PROVISION_FAILED" not in line:
+                continue
+            try:
+                if json.loads(line)["error"]["code"] == "PROVISION_FAILED":
+                    return True
+            except (ValueError, KeyError, TypeError):
+                pass
+    return False
 
 
 def started(pid):

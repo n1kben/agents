@@ -25,6 +25,23 @@ if [ -e bad ]; then echo "bad is here"; exit 1; fi
 if [ -e half ] && [ -e other ]; then echo "half and other don't go together"; exit 1; fi
 """
 
+# Stands in for Simlock: counts leases, and fails the ones listed in SIMLOCK_FAILS the way Simlock does.
+SIMLOCK = """#!/bin/sh
+count=$(( $(cat $EVENTS.leases 2>/dev/null || echo 0) + 1 ))
+echo $count > $EVENTS.leases
+case " $SIMLOCK_FAILS " in *" $count "*)
+    echo "{\\"error\\":{\\"code\\":\\"${SIMLOCK_ERROR:-PROVISION_FAILED}\\",\\"message\\":\\"no simulator\\"}}" >&2
+    exit ${SIMLOCK_EXIT:-1};;
+esac
+echo '{"device":{"address":"SIM"}}'
+"""
+
+# Leases like a real check does, then runs the usual one.
+SIMCHECK = """#!/bin/sh
+simlock lease --platform ios 2>$EVENTS.err || { echo "Simlock didn't lease a simulator:"; cat $EVENTS.err; exit 1; }
+exec ./check.sh
+"""
+
 
 class Case(unittest.TestCase):
     git_folder = GITS[0]
@@ -326,6 +343,67 @@ class Queue(Case):
         push("more")
         self.git("fetch", "-q", "origin")
         self.git("merge", "-q", "--ff-only", "origin/main")
+
+
+    def simlock(self, fails, **env):
+        """A check that leases from a stub Simlock, which fails the leases numbered in fails."""
+        os.makedirs(f"{self.home}/bin")
+        self.file(f"{self.home}/bin/simlock", SIMLOCK)
+        self.file(f"{self.main}/simcheck.sh", SIMCHECK)
+        self.configure("check = ./simcheck.sh")
+        return {"PATH": f"{self.home}/bin:{self.env['PATH']}", "SIMLOCK_FAILS": fails, **env}
+
+    def leases(self):
+        with open(f"{self.home}/events.leases") as file:
+            return int(file.read())
+
+    def test_checks_again_when_simlock_cant_set_up_a_simulator(self):
+        env = self.simlock("1")
+        self.branch("one")
+        done = self.queue("one", **env)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("Simlock couldn't set up a simulator (PROVISION_FAILED): checking once more", done.stdout)
+        self.assertEqual(self.leases(), 2)
+        self.assertEqual(self.merged(), ["one"])
+
+    def test_a_group_keeps_together_when_simlock_cant_set_up_a_simulator(self):
+        env = self.simlock("2")  # 1 is first's, alone. 2 is the group's.
+        self.branch("a")
+        self.branch("b")
+        self.branch("first")
+        release = self.hold()
+        first = self.start("first", **env)
+        self.until(lambda: "start" in self.events())
+        rest = []
+        for name in "ab":
+            rest.append(self.start(name, **env))
+            self.in_line(len(rest) + 1)
+        release()
+        results = [(process.communicate()[0], process.returncode) for process in [first, *rest]]
+        self.assertEqual([code for _, code in results], [0, 0, 0], results)
+        self.assertEqual(self.leases(), 3)
+        self.assertNotIn("splitting", "".join(output for output, _ in results))
+        self.assertEqual(self.merged(), ["first", "a", "b"])
+
+    def test_gives_up_when_simlock_cant_set_up_a_simulator_twice(self):
+        env = self.simlock("1 2")
+        self.branch("one")
+        done = self.queue("one", **env)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("NOT merged, Simlock couldn't set up a simulator twice (PROVISION_FAILED)", done.stdout)
+        self.assertEqual(self.leases(), 2)
+        self.assertEqual(self.merged(), [])
+
+    def test_other_simlock_failures_fail_the_check(self):
+        env = self.simlock("1", SIMLOCK_ERROR="NO_CAPACITY", SIMLOCK_EXIT="11")
+        self.branch("one")
+        done = self.queue("one", **env)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("NOT merged, the checks failed", done.stdout)
+        self.assertIn('"code":"NO_CAPACITY"', done.stdout)
+        self.assertNotIn("once more", done.stdout)
+        self.assertEqual(self.leases(), 1)
+        self.assertEqual(self.merged(), [])
 
 
 class Hook(Case):
