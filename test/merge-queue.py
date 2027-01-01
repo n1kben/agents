@@ -420,6 +420,18 @@ class Queue(Case):
         self.assertEqual(self.leases(), 2)
         self.assertEqual(self.merged(), [])
 
+    def test_a_flaky_test_is_run_again_after_simlock_is_tried_again(self):
+        env = self.simlock("1")
+        self.configure("check = ./simcheck.sh && ! cat flaky 2>/dev/null\n"
+                       "rerun = grep FAILED $MERGE_QUEUE_LOG && echo wobbly passed this time")
+        self.branch("one", file="flaky", text="FAILED: wobbly\n")
+        done = self.queue("one", **env)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("checking once more", done.stdout)
+        self.assertIn("FAILED: wobbly\nwobbly passed this time", done.stdout)
+        self.assertEqual(self.leases(), 2)
+        self.assertEqual(self.merged(), ["one"])
+
     def test_other_simlock_failures_fail_the_check(self):
         env = self.simlock("1", SIMLOCK_ERROR="NO_CAPACITY", SIMLOCK_EXIT="11")
         self.branch("one")
