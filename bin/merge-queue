@@ -24,10 +24,17 @@ format:
       check = npm ci && npm run check   # run at the repository's root
       push = true                       # keep main level with origin's
       precheck = make lint              # optional, a quick check before joining
+      rerun = scripts/rerun-failed.sh   # optional, runs again only what failed
 
 Before joining, it stops a branch that conflicts with main. With a precheck, it also
 rebases the branch on main and runs the precheck in your worktree, so what main
 changed meanwhile fails in minutes, not after waiting for a turn.
+
+With a rerun, a failed check is followed by the rerun, in the same folder, with the
+check's log in $MERGE_QUEUE_LOG. It runs again only the tests that failed, and says
+which. If anything else failed, such as the build, it fails too. If it passes, those
+tests are flaky: nobody is blamed for them, the group merges, and everyone in it is
+told which tests to fix.
 
 Without a check, nothing is merged, unless the user is fine with that:
 
@@ -185,6 +192,7 @@ class Queue:
         if not group:
             return
         names = ", ".join(entry["branch"] for entry in group)
+        flaky = None
         check = self.setting(tip, "check")
         if not check:
             # The whole group, or none of it: without the ones that need a check, the rest is another group.
@@ -212,7 +220,8 @@ class Queue:
                     for entry in group:
                         self.answer(entry, ok=False, why=SIMLOCK_TWICE, log=log)
                     return
-            if not passed:
+            flaky = None if passed else self.rerun(tip, log, group)
+            if not passed and flaky is None:
                 if len(group) == 1:
                     write(self.suspects, [])
                     self.answer(group[0], ok=False, why="the checks failed", log=log)
@@ -223,7 +232,7 @@ class Queue:
         self.move_main(base, tip, group)
         write(self.suspects, [path for path in failed if path not in [entry["path"] for entry in group]])
         for entry in group:
-            self.answer(entry, ok=True, merge=entry["merge"], rebased=entry["rebased"], checked=bool(check),
+            self.answer(entry, ok=True, merge=entry["merge"], rebased=entry["rebased"], checked=bool(check), flaky=flaky,
                         pushed=self.pushes(tip), others=[other["branch"] for other in group if other is not entry])
 
     def setting(self, commit, name):
@@ -303,12 +312,24 @@ class Queue:
             group.append({**entry, "rebased": rebased, "merge": tip})
         return tip, group
 
-    def passes(self, check, log, group):
+    def rerun(self, tip, log, group):
+        """What failed, run again. If it passes, the failures were flaky, not the group's: returns what the rerun said."""
+        rerun = self.setting(tip, "rerun")
+        if not rerun:
+            return None
+        say("the check failed: running what failed again")
+        again = f"{log[:-len('.log')]}-rerun.log"
+        if not self.passes(rerun, again, group, env={"MERGE_QUEUE_LOG": log}):
+            return None
+        with open(again, errors="replace") as output:
+            return {"log": log, "said": "".join(output.readlines()[-20:]).rstrip()}
+
+    def passes(self, check, log, group, env=None):
         for old in sorted(glob.glob(os.path.join(self.logs, "*.log")))[:-KEEP_LOGS]:
             os.remove(old)
         with open(log, "w") as output:
             # A session of its own, so that stopping it stops everything it started.
-            process = subprocess.Popen(["sh", "-c", check], cwd=self.tree, stdin=subprocess.DEVNULL,
+            process = subprocess.Popen(["sh", "-c", check], cwd=self.tree, stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})},
                                        stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             write(self.checking, {"pid": process.pid, "started": started(process.pid)})
@@ -536,6 +557,10 @@ def main():
         say("nothing was checked: this repository has no check in .merge-queue")
     if answer["pushed"]:
         say("pushed")
+    if answer.get("flaky"):
+        say("but some tests are flaky: they failed, then passed when run again. Fix them or tell the user. The rerun said:")
+        print(answer["flaky"]["said"])
+        say(f"the failed check: {answer['flaky']['log']}")
     return 0
 
 

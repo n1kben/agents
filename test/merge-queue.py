@@ -305,6 +305,32 @@ class Queue(Case):
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("bad is here", done.stdout)
 
+    def flaky(self, rerun):
+        """A check with a test that fails wherever there's a file called flaky. Git config takes ; as a comment."""
+        self.configure(f"check = ./check.sh && ! cat flaky 2>/dev/null\nrerun = {rerun}")
+
+    def test_a_flaky_test_doesnt_keep_a_group_out(self):
+        self.flaky("grep FAILED $MERGE_QUEUE_LOG && echo wobbly passed this time")
+        for name in "ab":
+            self.branch(name, file="flaky" if name == "b" else None, text="FAILED: wobbly\n")
+        results = self.together(*"ab")
+        self.assertEqual([code for _, code in results], [0, 0, 0], results)
+        self.assertEqual(self.merged(), ["first", *"ab"])
+        for output, _ in results[1:]:
+            self.assertNotIn("splitting", output)
+            self.assertIn("some tests are flaky", output)
+            self.assertIn("FAILED: wobbly\nwobbly passed this time", output)
+        self.assertNotIn("flaky", results[0][0])
+
+    def test_a_test_that_fails_again_still_fails(self):
+        self.flaky("echo still FAILED: wobbly && false")
+        self.branch("a", file="flaky", text="FAILED: wobbly\n")
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("running what failed again", done.stdout)
+        self.assertIn("NOT merged, the checks failed", done.stdout)
+        self.assertEqual(self.merged(), [])
+
     def test_a_branch_can_add_the_check(self):
         folder = self.branch("a")
         self.commit(folder, ".merge-queue", "[merge-queue]\ncheck = ./check.sh\n")
@@ -393,6 +419,18 @@ class Queue(Case):
         self.assertIn("NOT merged, Simlock couldn't set up a simulator twice (PROVISION_FAILED)", done.stdout)
         self.assertEqual(self.leases(), 2)
         self.assertEqual(self.merged(), [])
+
+    def test_a_flaky_test_is_run_again_after_simlock_is_tried_again(self):
+        env = self.simlock("1")
+        self.configure("check = ./simcheck.sh && ! cat flaky 2>/dev/null\n"
+                       "rerun = grep FAILED $MERGE_QUEUE_LOG && echo wobbly passed this time")
+        self.branch("one", file="flaky", text="FAILED: wobbly\n")
+        done = self.queue("one", **env)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("checking once more", done.stdout)
+        self.assertIn("FAILED: wobbly\nwobbly passed this time", done.stdout)
+        self.assertEqual(self.leases(), 2)
+        self.assertEqual(self.merged(), ["one"])
 
     def test_other_simlock_failures_fail_the_check(self):
         env = self.simlock("1", SIMLOCK_ERROR="NO_CAPACITY", SIMLOCK_EXIT="11")
