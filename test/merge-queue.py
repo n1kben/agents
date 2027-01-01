@@ -331,6 +331,34 @@ class Queue(Case):
         self.assertIn("NOT merged, the checks failed", done.stdout)
         self.assertEqual(self.merged(), [])
 
+    def test_says_why_each_test_failed(self):
+        self.configure("check = ./tests.sh")
+        self.branch("a", file="tests.sh", text="""#!/bin/sh
+echo '✘ Test "Sums" recorded an issue at Sum.swift:4:9: Expectation failed: (1 + 1 → 2) == 3'
+echo '↳ 1 + 1 → 2'
+echo 'Sum.swift:9: error: -[SumTests testSum] : XCTAssertEqual failed: ("2") is not equal to ("3")'
+for i in $(seq 50); do echo "2027-01-01 16:33:13.181 xcodebuild[10461:40667] [MT] IDELaunchParametersSnapshot: $i"; done
+mkdir -p build/Test.xcresult
+echo 'Failing tests:'
+exit 1
+""")
+        # A stand-in for Xcode's, with the bundle the check made.
+        self.file(f"{self.home}/xcrun", """#!/bin/sh
+echo '{"testFailures": [{"testIdentifierString": "ScrollTests/slides()", "failureText": "Expectation failed: jumps.isEmpty\\\\njumps → [1]"}]}'
+""")
+        done = self.queue("a", PATH=f"{self.home}:{self.env['PATH']}")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertNotIn("IDELaunchParametersSnapshot", done.stdout)
+        self.assertIn("Failing tests:\n\n== merge-queue: why it failed\n"
+                      '✘ Test "Sums" recorded an issue at Sum.swift:4:9: Expectation failed: (1 + 1 → 2) == 3\n'
+                      "  ↳ 1 + 1 → 2\n"
+                      'Sum.swift:9: error: -[SumTests testSum] : XCTAssertEqual failed: ("2") is not equal to ("3")\n'
+                      "✘ ScrollTests/slides()\n"
+                      "  Expectation failed: jumps.isEmpty\n"
+                      "  jumps → [1]\n"
+                      "full result: ", done.stdout)
+        self.assertRegex(done.stdout, r"full result: /.+/build/Test\.xcresult\n")
+
     def test_a_branch_can_add_the_check(self):
         folder = self.branch("a")
         self.commit(folder, ".merge-queue", "[merge-queue]\ncheck = ./check.sh\n")

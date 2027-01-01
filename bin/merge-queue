@@ -52,6 +52,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -60,6 +61,11 @@ import time
 
 POLL = 1
 KEEP_LOGS = 20
+WHY = "== merge-queue: why it failed"
+# What a failing test says: Swift Testing's issues, with their ↳ details, and XCTest's failed assertions.
+ISSUE = re.compile(r"✘ .* recorded an issue|error: -\[.+\] : ")
+# What Xcode's tools log about themselves, which says nothing about the code.
+NOISE = re.compile(r"^\d{4}-\d\d-\d\d [\d:.]+ \S+\[\d+:\d+\] \[MT\] ")
 
 
 NO_CHECK = """this repository doesn't say what to check.
@@ -327,6 +333,7 @@ class Queue:
     def passes(self, check, log, group, env=None):
         for old in sorted(glob.glob(os.path.join(self.logs, "*.log")))[:-KEEP_LOGS]:
             os.remove(old)
+        since = time.time() - 1
         with open(log, "w") as output:
             # A session of its own, so that stopping it stops everything it started.
             process = subprocess.Popen(["sh", "-c", check], cwd=self.tree, stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})},
@@ -338,6 +345,8 @@ class Queue:
                 gone = [entry["branch"] for entry in group if not locked(entry["path"])]
                 if gone:
                     raise Restart(f"{', '.join(gone)} left the queue")
+            if process.returncode:
+                explain(log, self.tree, since)
             return process.returncode == 0
         finally:
             if process.poll() is None:
@@ -426,6 +435,50 @@ def simlock_failed_to_provision(log):
             except (ValueError, KeyError, TypeError):
                 pass
     return False
+
+
+def explain(log, tree, since):
+    """Add to the log what each failing test said and where its full result is, so nobody reruns it to find out."""
+    def short(line):
+        return line if len(line) <= 300 else line[:300] + "…"
+    with open(log, errors="replace") as file:
+        text = file.read().splitlines()
+    why = []
+    for number, line in enumerate(text):
+        if ISSUE.search(line):
+            why.append(short(line.strip()))
+            for detail in text[number + 1:number + 6]:
+                if not detail.lstrip().startswith("↳"):
+                    break
+                why.append("  " + short(detail.strip()))
+    # xcodebuild keeps its results in a bundle, and with -quiet it prints little more than the failing tests' names.
+    if shutil.which("xcrun"):
+        for path in new_xcresults(tree, since):
+            done = subprocess.run(["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", path],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  universal_newlines=True, errors="replace")
+            try:
+                failures = json.loads(done.stdout).get("testFailures") or []
+            except ValueError:
+                failures = []
+            for failure in failures:
+                why.append(f"✘ {failure.get('testIdentifierString') or failure.get('testName')}")
+                why += ["  " + short(line) for line in (failure.get("failureText") or "").splitlines()[:5]]
+            why.append(f"full result: {path}")
+    if why:
+        with open(log, "a") as file:
+            file.write("\n".join(["", WHY, *dict.fromkeys(why), ""]))
+
+
+def new_xcresults(tree, since):
+    found = []
+    for folder, subfolders, _ in os.walk(tree):
+        for name in subfolders:
+            path = os.path.join(folder, name)
+            if name.endswith(".xcresult") and os.path.getmtime(path) >= since:
+                found.append(path)
+        subfolders[:] = [name for name in subfolders if not name.endswith(".xcresult") and name not in (".git", "node_modules")]
+    return sorted(found)
 
 
 def started(pid):
@@ -541,7 +594,11 @@ def main():
         say(f"NOT merged, {answer['why']}")
         if answer.get("log"):
             with open(answer["log"], errors="replace") as log:
-                print("".join(log.readlines()[-40:]).rstrip())
+                lines = [line for line in log.read().splitlines() if not NOISE.match(line)]
+            start = len(lines) - 40
+            if WHY in lines:  # All of why, however long.
+                start = min(start, lines.index(WHY))
+            print("\n".join(lines[max(0, start):]))
             say(f"all of it: {answer['log']}")
         return 1
 
