@@ -359,6 +359,19 @@ echo '{"testFailures": [{"testIdentifierString": "ScrollTests/slides()", "failur
                       "full result: ", done.stdout)
         self.assertRegex(done.stdout, r"full result: /.+/build/Test\.xcresult\n")
 
+    def test_a_command_git_would_cut_short_isnt_queued(self):
+        self.configure()
+        folder = self.branch("a", file="bad")
+        self.commit(folder, ".merge-queue", "[merge-queue]\ncheck = true; ./check.sh  # check.sh never runs\n")
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("NOT queued, .merge-queue has a ; or # that git takes as the start of a comment", done.stdout)
+        self.assertIn("check = true; ./check.sh", done.stdout)
+        self.commit(folder, ".merge-queue", '[merge-queue]\ncheck = "true; ./check.sh"  # a comment # to both\n')
+        done = self.queue("a")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("bad is here", done.stdout)
+
     def test_a_branch_can_add_the_check(self):
         folder = self.branch("a")
         self.commit(folder, ".merge-queue", "[merge-queue]\ncheck = ./check.sh\n")

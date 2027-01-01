@@ -26,6 +26,10 @@ format:
       precheck = make lint              # optional, a quick check before joining
       rerun = scripts/rerun-failed.sh   # optional, runs again only what failed
 
+Git reads ; and a # that follows no space as the start of a comment, where the shell
+wouldn't: `check = make build; make test` would only build. So the queue refuses
+them; put a command that needs them in quotes: check = "make build; make test".
+
 Before joining, it stops a branch that conflicts with main. With a precheck, it also
 rebases the branch on main and runs the precheck in your worktree, so what main
 changed meanwhile fails in minutes, not after waiting for a turn.
@@ -497,8 +501,36 @@ def stop(session):
             return
 
 
+def cut_short(config):
+    """The lines of a .merge-queue where git would end a value at a ; or # that the shell wouldn't take as a comment."""
+    lines = []
+    for line in config.split("\n"):
+        key, equals, value = line.partition("=")
+        if not equals or key.lstrip().startswith(("#", ";", "[")):
+            continue
+        quoted, escaped, before = False, False, " "
+        for character in value:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                quoted = not quoted
+            elif not quoted and character == "#" and before.isspace():
+                break  # A comment to git and to the shell alike.
+            elif not quoted and character in ";#":
+                lines.append(line.strip())
+                break
+            before = character
+    return lines
+
+
 def before_joining(queue):
     """What would fail in line that we can find out now, so nobody waits for their turn only to hear it."""
+    cut = cut_short(run("git", "show", "HEAD:.merge-queue").stdout)
+    if cut:
+        return (".merge-queue has a ; or # that git takes as the start of a comment, so the command would stop there:\n  "
+                + "\n  ".join(cut) + '\nPut the value in quotes, like check = "make build; make test", and queue again.')
     merged = run("git", "merge-tree", "--write-tree", "--name-only", "--no-messages", queue.ref, "HEAD")
     if merged.returncode:
         files = ", ".join(merged.stdout.strip().split("\n")[1:])
