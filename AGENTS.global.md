@@ -23,11 +23,11 @@ Base what you say on what you actually read or ran, and say what you didn't chec
 
 ## Demo
 
-While the user is trying something out, get them something to look at as fast as you can: a build, a screenshot or a video. Leave tests and reviews until they say it feels right. Then test only what you changed: the full checks run when it lands.
+Show your work instead of describing it. Prefer video, then screenshots, then text.
 
-When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshots, then text.
-
-Write on the video what's happening ("Tapped the title", "Frozen"), so it makes sense without your message.
+- While the user is trying something out, speed matters most: show it as soon as it works, or hand over a build to try. Leave tests and reviews until they say it feels right. Then test only what you changed: the full checks run when it lands.
+- Once it's finished, rehearse, then show the happy paths and key failure paths. Skip paths that look or work the same.
+- Caption videos so they make sense without your message.
 
 ## Environment
 
