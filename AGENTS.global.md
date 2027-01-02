@@ -10,7 +10,12 @@ When I describe something loosely, give me the term a pro would use.
 
 ## Prior art
 
-When the user points you at prior art, or you start on code that has a history, learn why it's built that way, not just how. Read what's around it: commits, PRs and their reviews, issues, chats, error reports, blog posts, and the official docs for what it uses.
+When the user points you at prior art (code, a product or a design), or you start on something that has a history, learn why it's built that way, not just how. Cover both sides, since each has answers the other lacks:
+
+- What its makers and others published: official docs, blog posts, talks. For a product or design, look at the real thing too.
+- What happened along the way: commits, PRs and their reviews, issues, chats, error reports.
+
+If one side has nothing, say so. Do this before you brief another agent, and pass on what you learned.
 
 ## Evidence
 
@@ -18,7 +23,7 @@ Base what you say on what you actually read or ran, and say what you didn't chec
 
 ## Demo
 
-While the user is trying something out, get them something to look at as fast as you can: a build, a screenshot or a video. Leave tests and reviews until they say it feels right. Then test only what you changed: `merge-queue` runs the full checks.
+While the user is trying something out, get them something to look at as fast as you can: a build, a screenshot or a video. Leave tests and reviews until they say it feels right. Then test only what you changed: the full checks run when it lands.
 
 When handing back work, demo the happy paths and key failure paths. Skip paths that look or work the same. Rehearse first. Prefer video, then screenshots, then text.
 
