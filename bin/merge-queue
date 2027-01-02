@@ -47,9 +47,6 @@ Without a check, nothing is merged, unless the user is fine with that:
 A check can lease a simulator from Simlock. If it fails because Simlock couldn't set
 one up (PROVISION_FAILED, on a line of its own in the check's output), the same group is
 checked once more, without losing its place.
-
-With that file on main, a git hook (hooks/reference-transaction) stops every other
-change to main, apart from pulling what origin already has.
 """
 import fcntl
 import glob
@@ -392,9 +389,9 @@ class Queue:
         """Move main ahead, with its folder if it has one. Returns why not, if it couldn't."""
         folder = self.checkout()
         if folder:
-            done = run("git", "merge", "-q", "--ff-only", new, cwd=folder, env={"MERGE_QUEUE": "1"})
+            done = run("git", "merge", "-q", "--ff-only", new, cwd=folder)
         else:
-            done = run("git", "update-ref", self.ref, new, old, cwd=self.common, env={"MERGE_QUEUE": "1"})
+            done = run("git", "update-ref", self.ref, new, old, cwd=self.common)
         # A hook that runs after the merge can fail without undoing it.
         if git("rev-parse", self.ref, cwd=self.common) == new:
             return None

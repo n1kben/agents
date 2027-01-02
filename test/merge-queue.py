@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs bin/merge-queue and its hook in throwaway repositories."""
+"""Runs bin/merge-queue in throwaway repositories."""
 import os
 import re
 import shutil
@@ -49,9 +49,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.home = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
-        os.makedirs(f"{self.home}/.githooks")
-        self.file(f"{self.home}/.gitconfig", "[user]\nname = t\nemail = t@example.com\n[core]\nhooksPath = ~/.githooks\n")
-        os.symlink(f"{ROOT}/hooks/reference-transaction", f"{self.home}/.githooks/reference-transaction")
+        self.file(f"{self.home}/.gitconfig", "[user]\nname = t\nemail = t@example.com\n")
         self.env = {"HOME": self.home, "PATH": f"{self.git_folder}:/usr/bin:/bin", "EVENTS": f"{self.home}/events",
                     "MERGE_QUEUE_STATE_DIR": f"{self.home}/state"}
         self.main = f"{self.home}/repo"
@@ -78,7 +76,7 @@ class Case(unittest.TestCase):
     def configure(self, text="check = ./check.sh"):
         self.file(f"{self.main}/.merge-queue", f"[merge-queue]\n{text}\n")
         self.git("add", ".")
-        self.assertEqual(self.shell("git", "commit", "-qm", "queue", MERGE_QUEUE="1").returncode, 0)
+        self.git("commit", "-qm", "queue")
 
     def branch(self, name, file=None, text="x\n"):
         folder = f"{self.home}/{name}"
@@ -94,7 +92,7 @@ class Case(unittest.TestCase):
     def on_main(self, file, text="x\n"):
         self.file(f"{self.main}/{file}", text)
         self.git("add", ".")
-        self.assertEqual(self.shell("git", "commit", "-qm", f"add {file}", MERGE_QUEUE="1").returncode, 0)
+        self.git("commit", "-qm", f"add {file}")
 
     def queue(self, name, *options, **env):
         return self.shell(f"{ROOT}/bin/merge-queue", *options, f"{name} works", cwd=f"{self.home}/{name}", **env)
@@ -392,7 +390,6 @@ echo '{"testFailures": [{"testIdentifierString": "ScrollTests/slides()", "failur
         self.git("remote", "add", "origin", origin)
         self.git("clone", "-q", origin, clone)
         push = lambda name: (self.commit(clone, name), self.git("push", "-q", cwd=clone))
-        self.git("-C", clone, "config", "core.hooksPath", "/dev/null")
         push("theirs")
         self.branch("a")
         process = self.start("a", CHECK_TIME="1")
@@ -405,11 +402,6 @@ echo '{"testFailures": [{"testIdentifierString": "ScrollTests/slides()", "failur
         self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", cwd=origin))
         for name in ("a", "theirs", "during"):
             self.assertTrue(os.path.exists(f"{self.main}/{name}"), name)
-        # Pulling is allowed with the hook on, and so is going nowhere.
-        self.git("pull", "-q", cwd=clone)
-        push("more")
-        self.git("fetch", "-q", "origin")
-        self.git("merge", "-q", "--ff-only", "origin/main")
 
 
     def simlock(self, fails, **env):
@@ -485,39 +477,12 @@ echo '{"testFailures": [{"testIdentifierString": "ScrollTests/slides()", "failur
         self.assertEqual(self.merged(), [])
 
 
-class Hook(Case):
-    def blocked(self, *args):
-        before = self.git("rev-parse", "main")
-        done = self.shell("git", *args)
-        self.assertEqual(self.git("rev-parse", "main"), before, args)
-        self.assertIn("merge-queue", done.stdout, args)
-
-    def test_blocks_main_and_nothing_else(self):
-        self.configure()
-        folder = self.branch("a")
-        self.blocked("merge", "--no-ff", "a", "-m", "x")
-        self.git("merge", "--abort")
-        self.blocked("commit", "--allow-empty", "-m", "x")
-        self.blocked("merge", "--ff-only", "a")
-        self.blocked("update-ref", "refs/heads/main", "main~1")
-        self.blocked("reset", "--hard", "main~1")
-        self.git("reset", "-q", "--hard", "main")
-        self.git("commit", "--allow-empty", "-m", "x", cwd=folder)
-        for command in ("branch -f x main", "pack-refs --all", "gc -q", "switch -q -c y", "switch -q main", "branch -D y"):
-            self.git(*command.split())
-        self.assertEqual(self.shell("git", "commit", "--allow-empty", "-m", "x", MERGE_QUEUE="1").returncode, 0)
-
-    def test_leaves_other_repositories_alone(self):
-        self.git("commit", "--allow-empty", "-m", "x")
-        self.git("reset", "-q", "--hard", "main~1")
-
-
 if __name__ == "__main__":
-    # Each test in a process of its own, all at once, and the hook's with every git on this machine.
+    # Each test in a process of its own, all at once, with every git on this machine.
     if len(sys.argv) > 1:
         Case.git_folder = os.environ["TEST_GIT"]
         unittest.main()
-    names = [f"{case.__name__}.{name}" for case in (Queue, Hook) for name in unittest.TestLoader().getTestCaseNames(case)]
+    names = [f"Queue.{name}" for name in unittest.TestLoader().getTestCaseNames(Queue)]
     jobs = [(name, folder) for name in names for folder in GITS]
 
     def one(job):
