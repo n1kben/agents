@@ -29,11 +29,6 @@ install: uninstall ## Link skills, CLIs and global instructions into Claude Code
 	done
 	@mkdir -p $(HOME)/.local/bin
 	@for bin in "$(DIR)"/bin/*; do ln -sfn "$$bin" "$(HOME)/.local/bin/$$(basename "$$bin")"; done
-	@if [ -d "$(HOME)/.githooks" ]; then for hook in "$(DIR)"/hooks/*; do \
-		link="$(HOME)/.githooks/$$(basename "$$hook")"; \
-		if [ -e "$$link" ] && [ ! -L "$$link" ]; then echo "$$link is not ours: left as it is"; \
-		else ln -sfn "$$hook" "$$link"; fi; \
-	done; fi
 	ln -sfn "$(DIR)/AGENTS.global.md" "$(HOME)/.claude/CLAUDE.md"
 	ln -sfn "$(DIR)/AGENTS.global.md" "$(HOME)/.claude_personal/CLAUDE.md"
 	ln -sfn "$(DIR)/AGENTS.global.md" "$(HOME)/.codex/AGENTS.md"
@@ -42,7 +37,7 @@ ifeq ($(shell uname),Darwin)
 	@$(MAKE) --no-print-directory simreaper
 endif
 
-test: ## Test merge-queue and its git hook in throwaway repositories
+test: ## Test merge-queue in throwaway repositories
 	@python3 test/merge-queue.py
 
 sync: ## Pull main; the post-merge hook reruns install
@@ -92,6 +87,7 @@ uninstall: ## Remove only the links that point into this repo
 		fi; \
 	done
 	@find "$(HOME)/.local/bin" -maxdepth 1 -type l -lname "$(DIR)/bin/*" -delete 2>/dev/null || true
+	@find "$(HOME)/.githooks" -maxdepth 1 -type l -lname "$(DIR)/hooks/*" -delete 2>/dev/null || true # from when hooks/ existed
 	@for f in "$(HOME)/.claude/CLAUDE.md" "$(HOME)/.claude_personal/CLAUDE.md" "$(HOME)/.codex/AGENTS.md"; do \
 		if [ -L "$$f" ]; then rm "$$f"; fi; \
 	done
